@@ -1,0 +1,15 @@
+# 本地漫画图片与原图缓存（体积大且含版权内容，不提交）
+output/
+
+# 本机个性化配置与状态（仓库保留 config.example.json 作为模板）
+config.json
+state.json
+
+# 日志与运行临时文件
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/

@@ -1,0 +1,15 @@
+{
+  "mangaList": [
+    "https://manga18.me/manga/wireless-onahole-raw"
+  ],
+  "service": "http://127.0.0.1:17863",
+  "pairingToken": "",
+  "lanAccess": true,
+  "webPin": "",
+  "sliceHeight": 1000,
+  "sliceOverlap": 140,
+  "maxPagesPerChapter": 80,
+  "requestTimeout": 60,
+  "jobTimeout": 300,
+  "aiBatchWait": 90
+}

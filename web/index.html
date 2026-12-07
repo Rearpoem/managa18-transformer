@@ -1,0 +1,3493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>manga18 汉化站</title>
+<style>
+/* ============================================================================
+   Design Tokens — Zinc + Blue (see DESIGN.md)
+   ============================================================================ */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-subtle: #fafafa;
+  --surface: #ffffff;
+  --muted: #f4f4f5;
+  --muted-hover: #e4e4e7;
+  --fg: #09090b;
+  --fg-muted: #52525b;
+  --fg-subtle: #71717a;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-fg: #ffffff;
+  --ring: #2563eb;
+
+  --success: #15803d;
+  --success-dot: #22c55e;
+  --warning: #b45309;
+  --warning-dot: #f59e0b;
+  --destructive: #dc2626;
+  --destructive-dot: #ef4444;
+  --destructive-hover-bg: #fef2f2;
+  --info: #1d4ed8;
+  --info-dot: #3b82f6;
+
+  --reader-bg: #09090b;
+  --reader-surface: #18181b;
+  --reader-bar: rgba(17, 17, 19, 0.94);
+  --reader-border: #27272a;
+  --reader-border-strong: #3f3f46;
+  --reader-fg: #fafafa;
+  --reader-fg-muted: #d4d4d8;
+  --reader-fg-subtle: #a1a1aa;
+  --reader-muted: #27272a;
+
+  --shadow-popover: 0 8px 24px rgba(9, 9, 11, 0.10), 0 2px 6px rgba(9, 9, 11, 0.05);
+  --shadow-modal: 0 20px 48px rgba(9, 9, 11, 0.18), 0 4px 12px rgba(9, 9, 11, 0.08);
+  --backdrop: rgba(9, 9, 11, 0.45);
+
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 10px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --dur: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09090b;
+  --bg-subtle: #111113;
+  --surface: #141417;
+  --muted: #27272a;
+  --muted-hover: #3f3f46;
+  --fg: #fafafa;
+  --fg-muted: #a1a1aa;
+  --fg-subtle: #71717a;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --primary-fg: #ffffff;
+  --ring: #60a5fa;
+
+  --success: #4ade80;
+  --success-dot: #4ade80;
+  --warning: #fbbf24;
+  --warning-dot: #fbbf24;
+  --destructive: #f87171;
+  --destructive-dot: #f87171;
+  --destructive-hover-bg: rgba(239, 68, 68, 0.12);
+  --info: #60a5fa;
+  --info-dot: #60a5fa;
+
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.72);
+  --backdrop: rgba(0, 0, 0, 0.68);
+}
+
+/* ============================================================================
+   Base Reset
+   ============================================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.is-reader {
+  background: var(--reader-bg);
+  color: var(--reader-fg);
+  scrollbar-color: #3f3f46 #09090b;
+  scrollbar-width: thin;
+}
+
+body.is-reader::-webkit-scrollbar {
+  width: 8px;
+}
+body.is-reader::-webkit-scrollbar-track {
+  background: var(--reader-bg);
+}
+body.is-reader::-webkit-scrollbar-thumb {
+  background: var(--reader-border-strong);
+  border-radius: 4px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   Buttons & Inputs (Compact Tool Density: h-8 = 32px)
+   ============================================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-outline {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--fg);
+}
+.btn-outline:hover:not(:disabled) {
+  background: var(--muted);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--fg-muted);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--muted);
+  color: var(--fg);
+}
+
+.btn-icon {
+  width: 32px;
+  padding: 0;
+}
+
+.btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.btn-icon.btn-sm {
+  width: 28px;
+  padding: 0;
+}
+
+.input {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 13px;
+  transition: border-color var(--dur) var(--ease);
+}
+.input::placeholder {
+  color: var(--fg-subtle);
+}
+.input:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+/* ============================================================================
+   Status Pill (Neutral outline + colored dot + text)
+   ============================================================================ */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.status-pill.is-clickable {
+  height: 28px;
+  padding: 0 10px;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.status-pill.is-clickable:hover {
+  background: var(--muted);
+  border-color: var(--border-strong);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--fg-subtle);
+}
+.dot-success { background: var(--success-dot); }
+.dot-warning { background: var(--warning-dot); }
+.dot-destructive { background: var(--destructive-dot); }
+.dot-info { background: var(--info-dot); }
+.dot-muted { background: var(--border-strong); }
+
+.status-text-success { color: var(--success); }
+.status-text-warning { color: var(--warning); }
+.status-text-destructive { color: var(--destructive); }
+.status-text-info { color: var(--info); }
+
+/* ============================================================================
+   Top Navigation Bar
+   ============================================================================ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: 52px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 1120px;
+  height: 52px;
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mobile-back-btn {
+  display: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  padding: 4px 6px;
+  margin-left: -6px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  transition: background-color var(--dur) var(--ease);
+}
+.brand:hover {
+  background: var(--muted);
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+
+.breadcrumb-sep {
+  color: var(--border-strong);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.breadcrumb-cur {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  max-width: 280px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   Main Container
+   ============================================================================ */
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.page-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.page-meta {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.action-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   Active Jobs Strip (only rendered when jobs active)
+   ============================================================================ */
+.active-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 10px var(--space-4);
+  margin-bottom: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+}
+
+.active-strip-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.progress-bar {
+  height: 4px;
+  width: 100%;
+  background: var(--muted);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 220ms var(--ease);
+}
+
+/* ============================================================================
+   Bookshelf Grid — 2:3 Portrait Comic Poster Cards
+   ============================================================================ */
+.manga-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: var(--space-4);
+}
+
+.manga-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: border-color var(--dur) var(--ease);
+}
+
+.manga-card:hover {
+  border-color: var(--border-strong);
+}
+
+.manga-cover-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
+  overflow: hidden;
+}
+
+.manga-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.manga-cover-badge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 9, 11, 0.78);
+  color: #fafafa;
+  font-size: 11px;
+  font-weight: 500;
+  backdrop-filter: blur(4px);
+}
+
+.manga-cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--fg-subtle);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.manga-card-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.manga-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.manga-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--fg);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.manga-card-title:hover {
+  color: var(--primary);
+}
+
+.manga-card-meta {
+  font-size: 12px;
+  color: var(--fg-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.manga-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* ============================================================================
+   Detail View
+   ============================================================================ */
+.detail-hero {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-6);
+  align-items: start;
+}
+
+.detail-cover {
+  width: 112px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--muted);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-subtle);
+}
+
+.detail-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.detail-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.detail-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding-top: var(--space-1);
+}
+
+/* Filter Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.tabs {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.tab-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tab-btn:hover {
+  color: var(--fg);
+}
+.tab-btn.is-active {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+}
+
+.tab-count {
+  font-size: 11px;
+  color: var(--fg-subtle);
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--fg-subtle);
+  pointer-events: none;
+  display: inline-flex;
+}
+
+.search-input {
+  padding-left: 30px;
+  width: 200px;
+}
+
+/* Chapter List (divide-y, unified 2-line left + right controls) */
+.chapter-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.chapter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 52px;
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--border);
+  transition: background-color var(--dur) var(--ease);
+}
+
+.chapter-row:first-child {
+  border-top-left-radius: var(--radius);
+  border-top-right-radius: var(--radius);
+}
+
+.chapter-row:last-child {
+  border-bottom: 0;
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+}
+
+.chapter-row:hover {
+  background: var(--bg-subtle);
+}
+
+.chapter-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chapter-name-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.chapter-link {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+}
+.chapter-link:hover {
+  color: var(--primary);
+}
+
+.read-tag {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  padding: 0 6px;
+  height: 18px;
+  line-height: 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--muted);
+  flex-shrink: 0;
+}
+
+.chapter-sub-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.chapter-sub-row.is-error {
+  color: var(--destructive);
+}
+
+.chapter-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.chapter-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ============================================================================
+   Webtoon Reader (Immersive Dark Mode)
+   ============================================================================ */
+.reader-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  min-height: 48px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--reader-bar);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--reader-border);
+  color: var(--reader-fg);
+  transform: translateY(0);
+  transition: transform var(--dur) var(--ease);
+}
+
+.reader-bar.is-hidden {
+  transform: translateY(-100%);
+}
+
+.reader-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 45;
+  background: transparent;
+  pointer-events: none;
+}
+
+.reader-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--primary);
+  transition: width 120ms linear;
+}
+
+.reader-bar-inner {
+  max-width: 1280px;
+  height: 48px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.reader-bar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.reader-bar-center {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.reader-bar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.reader-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--reader-fg-muted);
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.reader-btn:hover:not(:disabled) {
+  background: var(--reader-muted);
+  color: var(--reader-fg);
+}
+.reader-btn:disabled {
+  color: var(--reader-fg-subtle);
+  opacity: 0.35;
+}
+
+.reader-btn-outline {
+  border-color: var(--reader-border);
+  background: var(--reader-surface);
+}
+.reader-btn-outline:hover:not(:disabled) {
+  border-color: var(--reader-border-strong);
+  background: var(--reader-muted);
+}
+
+.reader-picker-wrap {
+  position: relative;
+}
+
+.reader-picker-btn {
+  height: 30px;
+  min-width: 148px;
+  max-width: 210px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--reader-border);
+  background: var(--reader-surface);
+  color: var(--reader-fg);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+.reader-picker-btn:hover {
+  border-color: var(--reader-border-strong);
+  background: var(--reader-muted);
+}
+
+.reader-picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 236px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--radius);
+  border: 1px solid var(--reader-border-strong);
+  background: var(--reader-surface);
+  box-shadow: var(--shadow-modal);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.reader-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--reader-fg-muted);
+  text-align: left;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.reader-picker-item:hover {
+  background: var(--reader-muted);
+  color: var(--reader-fg);
+}
+.reader-picker-item.is-current {
+  background: var(--reader-muted);
+  color: var(--reader-fg);
+  font-weight: 600;
+}
+
+.reader-dropdown {
+  background: var(--reader-surface);
+  border-color: var(--reader-border-strong);
+  color: var(--reader-fg);
+}
+.reader-dropdown .dropdown-item {
+  color: var(--reader-fg);
+}
+.reader-dropdown .dropdown-item:hover {
+  background: var(--reader-muted);
+}
+
+.reader-counter {
+  font-size: 12px;
+  color: var(--reader-fg-muted);
+  padding: 0 6px;
+}
+
+.reader-stage {
+  min-height: 100vh;
+  padding-top: calc(48px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  background: var(--reader-bg);
+}
+
+.reader-strip {
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--reader-bg);
+}
+
+.reader-strip.has-gap {
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.reader-page {
+  position: relative;
+  width: 100%;
+  background: var(--reader-surface);
+  min-height: 240px;
+}
+
+.reader-page.is-loaded {
+  min-height: 0;
+  background: transparent;
+}
+
+.reader-page img {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+}
+
+.reader-page-error {
+  padding: 40px var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--reader-fg-muted);
+  font-size: 13px;
+  border: 1px solid var(--reader-border);
+}
+
+.reader-footer-wrap {
+  max-width: 760px;
+  margin: var(--space-8) auto 0;
+  padding: 0 var(--space-4);
+}
+
+.reader-footer {
+  padding: var(--space-5);
+  border: 1px solid var(--reader-border);
+  border-radius: var(--radius-lg);
+  background: var(--reader-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.reader-footer-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.reader-footer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--reader-border);
+  background: var(--reader-bg);
+  color: var(--reader-fg);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.reader-footer-btn:hover:not(:disabled) {
+  background: var(--reader-muted);
+  border-color: var(--reader-border-strong);
+}
+
+/* Reader In-Place Translation Panel */
+.reader-translate-box {
+  max-width: 440px;
+  margin: 88px auto 0;
+  padding: var(--space-6);
+  border: 1px solid var(--reader-border);
+  border-radius: var(--radius-lg);
+  background: var(--reader-surface);
+  color: var(--reader-fg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: center;
+  align-items: center;
+}
+
+.reader-translate-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.reader-translate-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--reader-fg-subtle);
+}
+
+.reader-top-fab {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 35;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--reader-border-strong);
+  background: var(--reader-bar);
+  color: var(--reader-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-popover);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+.reader-top-fab.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.reader-top-fab:hover {
+  background: var(--reader-muted);
+}
+
+/* ============================================================================
+   Dropdown Menu, Modal, Jobs Drawer & Toast (Floating Layers with Shadow)
+   ============================================================================ */
+.menu-anchor {
+  position: relative;
+}
+
+.dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 50;
+  min-width: 152px;
+  padding: 4px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+  display: flex;
+  flex-direction: column;
+}
+
+.dropdown.is-left {
+  left: 0;
+  right: auto;
+  min-width: 216px;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 10px;
+  border-radius: calc(var(--radius) - 4px);
+  font-size: 13px;
+  color: var(--fg);
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease);
+}
+.dropdown-item:hover {
+  background: var(--muted);
+}
+.dropdown-item.is-danger {
+  color: var(--destructive);
+}
+.dropdown-item.is-danger:hover {
+  background: var(--destructive-hover-bg);
+}
+
+.dropdown-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border);
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.modal {
+  width: 100%;
+  max-width: 440px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.field-error {
+  font-size: 12px;
+  color: var(--destructive);
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+/* Slide-over Jobs & Health Drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: var(--backdrop);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawer {
+  width: 100%;
+  max-width: 380px;
+  height: 100%;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.drawer-section-title {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.service-box {
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+.job-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.job-item {
+  padding: 10px var(--space-3);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.job-item:last-child {
+  border-bottom: 0;
+}
+
+.job-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+/* Empty & Error & Skeleton */
+.state-panel {
+  padding: 48px var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-3);
+}
+
+.state-panel-icon {
+  color: var(--fg-subtle);
+}
+
+.state-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.state-panel-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg-muted);
+  max-width: 360px;
+}
+
+.skeleton {
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Toast */
+.toast-stack {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 360px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-popover);
+  font-size: 13px;
+}
+
+.toast-msg {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* ============================================================================
+   Responsive (375px Mobile Cleanliness)
+   ============================================================================ */
+@media (max-width: 720px) {
+  .topbar-inner {
+    padding: 0 var(--space-4);
+  }
+  .topbar.is-detail .brand,
+  .topbar.is-detail .breadcrumb-sep {
+    display: none;
+  }
+  .topbar.is-detail .mobile-back-btn {
+    display: inline-flex;
+  }
+  .topbar.is-detail .breadcrumb-cur {
+    display: block;
+    color: var(--fg);
+    font-weight: 600;
+    font-size: 14px;
+    max-width: 165px;
+  }
+  .container {
+    padding: var(--space-4);
+  }
+  .manga-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .manga-card-body {
+    padding: 8px 10px 10px;
+  }
+  .manga-card-title {
+    font-size: 13px;
+  }
+  .detail-hero {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .detail-cover {
+    width: 84px;
+  }
+  .detail-title {
+    font-size: 18px;
+  }
+  .toolbar-right {
+    width: 100%;
+  }
+  .search-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+  .search-input {
+    width: 100%;
+  }
+  .chapter-row {
+    padding: 10px var(--space-3);
+    gap: var(--space-2);
+  }
+  .chapter-right {
+    gap: var(--space-2);
+  }
+  .reader-bar-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 0 var(--space-2);
+    gap: 4px;
+  }
+  .reader-title-text, .reader-width-btn, .reader-gap-btn {
+    display: none;
+  }
+  .reader-picker-btn {
+    min-width: 120px;
+    max-width: 152px;
+  }
+  .reader-footer-nav {
+    grid-template-columns: 1fr;
+  }
+  .toast-stack {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-4);
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="drawer-root"></div>
+<div id="auth-root"></div>
+<div id="toast-root" class="toast-stack" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     Lucide-style Inline SVG Icons (24x24, stroke-width 1.75)
+     ========================================================================== */
+  const ICONS = {
+    bookOpen: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    refresh: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+    chevronRight: '<path d="m9 18 6-6-6-6"/>',
+    chevronDown: '<path d="m6 9 6 6 6-6"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+    external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    arrowUp: '<path d="m18 15-6-6-6 6"/>',
+    arrowUpDown: '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
+    rotateCw: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+    columns: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/>',
+    rows: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+    languages: '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    stopCircle: '<circle cx="12" cy="12" r="10"/><rect width="6" height="6" x="9" y="9"/>',
+  };
+
+  function svgIcon(name, size = 15, cls = '') {
+    const body = ICONS[name] || '';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${cls}">${body}</svg>`;
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  const MONTHS = {
+    jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+    jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12',
+  };
+
+  function formatDate(raw) {
+    if (!raw) return '';
+    const s = String(raw).trim();
+    const m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+    if (m) {
+      const mm = MONTHS[m[2].toLowerCase()];
+      if (mm) return `${m[3]}-${mm}-${m[1].padStart(2, '0')}`;
+    }
+    return s;
+  }
+
+  /* ==========================================================================
+     Local Storage Helpers (Theme, Read History, Reader Preferences)
+     ========================================================================== */
+  const STORAGE = {
+    getTheme() {
+      const saved = localStorage.getItem('manga18_theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    },
+    setTheme(t) {
+      localStorage.setItem('manga18_theme', t);
+      document.documentElement.setAttribute('data-theme', t);
+    },
+    getReadState() {
+      try {
+        return JSON.parse(localStorage.getItem('manga18_read') || '{}');
+      } catch {
+        return {};
+      }
+    },
+    markRead(slug, chapterKey) {
+      const data = this.getReadState();
+      const entry = data[slug] || { read: [], last: '' };
+      if (!entry.read.includes(chapterKey)) entry.read.push(chapterKey);
+      entry.last = chapterKey;
+      data[slug] = entry;
+      localStorage.setItem('manga18_read', JSON.stringify(data));
+    },
+    isRead(slug, chapterKey) {
+      const data = this.getReadState();
+      return Boolean(data[slug]?.read?.includes(chapterKey));
+    },
+    lastRead(slug) {
+      return this.getReadState()[slug]?.last || '';
+    },
+    getReaderPrefs() {
+      try {
+        return { width: '760', gap: false, ...JSON.parse(localStorage.getItem('manga18_reader') || '{}') };
+      } catch {
+        return { width: '760', gap: false };
+      }
+    },
+    setReaderPrefs(patch) {
+      const next = { ...this.getReaderPrefs(), ...patch };
+      localStorage.setItem('manga18_reader', JSON.stringify(next));
+      return next;
+    },
+  };
+
+  STORAGE.setTheme(STORAGE.getTheme());
+
+  /* ==========================================================================
+     API Client
+     ========================================================================== */
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+    const text = await res.text();
+    let data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text }; }
+    if (!res.ok) {
+      if (res.status === 401 && data.authRequired) {
+        state.authRequired = true;
+        renderAuthGate();
+      }
+      const err = new Error(data.error || `请求失败 (${res.status})`);
+      err.status = res.status;
+      err.authRequired = Boolean(data.authRequired);
+      throw err;
+    }
+    return data;
+  }
+
+  /* ==========================================================================
+     Toast System (Non-blocking, supports Undo action)
+     ========================================================================== */
+  let toastSeq = 0;
+  function showToast(message, { type = 'info', actionLabel = '', onAction = null, duration = 4200 } = {}) {
+    const root = document.getElementById('toast-root');
+    const id = ++toastSeq;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.dataset.toastId = String(id);
+    const dotClass = type === 'success' ? 'dot-success' : type === 'error' ? 'dot-destructive' : type === 'warning' ? 'dot-warning' : 'dot-info';
+    el.innerHTML = `
+      <div class="toast-msg">
+        <span class="dot ${dotClass}"></span>
+        <span>${esc(message)}</span>
+      </div>
+      ${actionLabel ? `<button type="button" class="btn btn-outline btn-sm" data-toast-action>${esc(actionLabel)}</button>` : ''}
+    `;
+    const dismiss = () => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    };
+    if (actionLabel && onAction) {
+      el.querySelector('[data-toast-action]').addEventListener('click', () => {
+        dismiss();
+        onAction();
+      });
+    }
+    root.appendChild(el);
+    setTimeout(dismiss, duration);
+  }
+
+  /* ==========================================================================
+     Global App State
+     ========================================================================== */
+  const state = {
+    route: { view: 'dashboard', slug: '', chapterKey: '' },
+    theme: STORAGE.getTheme(),
+    health: null,
+    jobs: [],
+    mangaList: [],
+    loadingDashboard: true,
+    dashboardError: '',
+    checkingUpdates: false,
+
+    detailSlug: '',
+    detailManga: null,
+    detailChapters: [],
+    loadingDetail: false,
+    detailError: '',
+    refreshingDetail: false,
+    filterTab: 'all',
+    searchQuery: '',
+    sortDesc: true,
+
+    readerData: null,
+    loadingReader: false,
+    readerError: '',
+    readerPrefs: STORAGE.getReaderPrefs(),
+    readerBarVisible: true,
+    readerCurrentPage: 1,
+    readerShowTopFab: false,
+    readerPickerOpen: false,
+    readerShowOrig: false,
+
+    openMenuId: '',
+    showAddModal: false,
+    addUrl: '',
+    addError: '',
+    addingManga: false,
+    showDrawer: false,
+
+    authRequired: false,
+    authPin: '',
+    authError: '',
+    authSubmitting: false,
+  };
+
+  let pollTimer = null;
+  let readerObserver = null;
+  let lastScrollY = 0;
+
+  /* ==========================================================================
+     Router
+     ========================================================================== */
+  function parseRoute() {
+    const hash = (window.location.hash || '#/').replace(/^#/, '');
+    const readMatch = hash.match(/^\/read\/([^/]+)\/([^/?#]+)/);
+    if (readMatch) {
+      return { view: 'reader', slug: decodeURIComponent(readMatch[1]), chapterKey: decodeURIComponent(readMatch[2]) };
+    }
+    const mangaMatch = hash.match(/^\/manga\/([^/?#]+)/);
+    if (mangaMatch) {
+      return { view: 'detail', slug: decodeURIComponent(mangaMatch[1]), chapterKey: '' };
+    }
+    return { view: 'dashboard', slug: '', chapterKey: '' };
+  }
+
+  function navigate(hash) {
+    state.openMenuId = '';
+    state.readerPickerOpen = false;
+    if (window.location.hash === hash) {
+      handleRouteChange();
+    } else {
+      window.location.hash = hash;
+    }
+  }
+
+  async function handleRouteChange() {
+    cleanupReaderListeners();
+    state.route = parseRoute();
+    state.openMenuId = '';
+    state.readerPickerOpen = false;
+    document.body.classList.toggle('is-reader', state.route.view === 'reader');
+
+    if (state.route.view === 'dashboard') {
+      document.title = '书架 · manga18 汉化站';
+      render();
+      await loadDashboard();
+    } else if (state.route.view === 'detail') {
+      state.filterTab = 'all';
+      state.searchQuery = '';
+      render();
+      await loadDetail(state.route.slug, false);
+    } else if (state.route.view === 'reader') {
+      state.readerBarVisible = true;
+      state.readerCurrentPage = 1;
+      state.readerShowTopFab = false;
+      state.readerShowOrig = false;
+      window.scrollTo(0, 0);
+      render();
+      await loadReader(state.route.slug, state.route.chapterKey);
+    }
+  }
+
+  /* ==========================================================================
+     Data Loaders & Polling
+     ========================================================================== */
+  async function loadDashboard(silent = false) {
+    if (!silent) {
+      state.loadingDashboard = true;
+      state.dashboardError = '';
+      render();
+    }
+    try {
+      const data = await api('/api/manga');
+      state.mangaList = data.manga || [];
+      state.jobs = data.jobs || [];
+      state.health = data.health || null;
+      state.dashboardError = '';
+    } catch (err) {
+      if (!silent) state.dashboardError = err.message;
+    } finally {
+      state.loadingDashboard = false;
+      render();
+      ensurePolling();
+    }
+  }
+
+  async function loadDetail(slug, refresh = false, silent = false) {
+    if (!silent) {
+      if (refresh) state.refreshingDetail = true;
+      else {
+        state.loadingDetail = true;
+        state.detailError = '';
+      }
+      render();
+    }
+    try {
+      const [detailData, healthData, jobsData] = await Promise.all([
+        api(`/api/manga/${encodeURIComponent(slug)}/chapters${refresh ? '?refresh=1' : ''}`),
+        api('/api/health').catch(() => state.health),
+        api('/api/jobs').catch(() => ({ jobs: state.jobs })),
+      ]);
+      state.detailSlug = slug;
+      state.detailManga = detailData.manga;
+      state.detailChapters = detailData.chapters || [];
+      state.health = healthData;
+      state.jobs = jobsData.jobs || [];
+      state.detailError = '';
+      if (detailData.manga?.title) {
+        document.title = `${detailData.manga.title} · manga18 汉化站`;
+      }
+      if (refresh) {
+        if (detailData.refreshError) {
+          showToast(detailData.refreshError, { type: 'warning' });
+        } else {
+          showToast(`已检查更新，共 ${state.detailChapters.length} 话`, { type: 'success' });
+        }
+      }
+    } catch (err) {
+      if (!silent) state.detailError = err.message;
+    } finally {
+      state.loadingDetail = false;
+      state.refreshingDetail = false;
+      render();
+      ensurePolling();
+    }
+  }
+
+  async function loadReader(slug, chapterKey, silent = false) {
+    if (!silent) {
+      state.loadingReader = true;
+      state.readerError = '';
+      state.readerData = null;
+      render();
+    }
+    try {
+      const [data, healthData] = await Promise.all([
+        api(`/api/manga/${encodeURIComponent(slug)}/chapters/${encodeURIComponent(chapterKey)}/pages`),
+        api('/api/health').catch(() => state.health),
+      ]);
+      state.readerData = data;
+      state.health = healthData;
+      state.readerError = '';
+      document.title = `${data.chapter.name} · ${data.manga.title}`;
+      if (data.chapter.status === 'done' && data.pages.length > 0) {
+        STORAGE.markRead(slug, chapterKey);
+      }
+    } catch (err) {
+      if (!silent) state.readerError = err.message;
+    } finally {
+      state.loadingReader = false;
+      render();
+      if (state.route.view === 'reader' && state.readerData?.pages?.length) {
+        setupReaderListeners();
+      }
+      ensurePolling();
+    }
+  }
+
+  function hasActiveJobs() {
+    if ((state.health?.activeJobs || 0) > 0) return true;
+    if (state.jobs.some(j => j.state === 'queued' || j.state === 'running')) return true;
+    if (state.detailChapters.some(c => c.status === 'queued' || c.status === 'running')) return true;
+    if (state.readerData?.activeJob && ['queued', 'running'].includes(state.readerData.activeJob.state)) return true;
+    return false;
+  }
+
+  function ensurePolling() {
+    const active = hasActiveJobs();
+    if (active && !pollTimer) {
+      pollTimer = setInterval(pollProgress, 1500);
+    } else if (!active && pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  async function pollProgress() {
+    try {
+      const [jobsRes, healthRes] = await Promise.all([
+        api('/api/jobs'),
+        api('/api/health'),
+      ]);
+      const prevRunning = state.jobs.filter(j => j.state === 'running' || j.state === 'queued');
+      state.jobs = jobsRes.jobs || [];
+      state.health = healthRes;
+
+      for (const oldJob of prevRunning) {
+        const updated = state.jobs.find(j => j.id === oldJob.id);
+        if (updated && updated.state === 'done') {
+          showToast(`${updated.chapterName} 已翻译完成`, { type: 'success' });
+        } else if (updated && updated.state === 'failed') {
+          showToast(`${updated.chapterName} 翻译失败：${updated.error || '请查看详情'}`, { type: 'error', duration: 6000 });
+        }
+      }
+
+      if (state.route.view === 'dashboard') {
+        await loadDashboard(true);
+      } else if (state.route.view === 'detail' && state.route.slug) {
+        await loadDetail(state.route.slug, false, true);
+      } else if (state.route.view === 'reader' && state.route.slug && state.route.chapterKey) {
+        const wasDone = state.readerData?.chapter?.status === 'done';
+        if (!wasDone) {
+          await loadReader(state.route.slug, state.route.chapterKey, true);
+        } else {
+          renderDrawer();
+        }
+      }
+      if (!hasActiveJobs() && pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    } catch {
+      // ignore transient poll error
+    }
+  }
+
+  /* ==========================================================================
+     Actions
+     ========================================================================== */
+  async function handleCheckUpdates(slug = null) {
+    if (state.checkingUpdates) return;
+    state.checkingUpdates = true;
+    render();
+    try {
+      const res = await api('/api/manga/check', {
+        method: 'POST',
+        body: JSON.stringify(slug ? { slug } : {}),
+      });
+      state.mangaList = res.manga || state.mangaList;
+      if (res.errors && res.errors.length > 0) {
+        showToast(`检查完成，${res.errors.length} 部漫画拉取失败`, { type: 'warning' });
+      } else if (res.totalNew > 0) {
+        showToast(`发现 ${res.totalNew} 个新章节`, { type: 'success' });
+      } else {
+        showToast('已是最新，暂无新章节', { type: 'info' });
+      }
+      if (state.route.view === 'detail' && state.route.slug) {
+        await loadDetail(state.route.slug, false, true);
+      }
+    } catch (err) {
+      showToast(`检查更新失败：${err.message}`, { type: 'error' });
+    } finally {
+      state.checkingUpdates = false;
+      render();
+    }
+  }
+
+  async function handleAddMangaSubmit(e) {
+    e.preventDefault();
+    const url = state.addUrl.trim();
+    if (!url) {
+      state.addError = '请输入 manga18.me 漫画主页链接';
+      renderModal();
+      return;
+    }
+    state.addingManga = true;
+    state.addError = '';
+    renderModal();
+    try {
+      const res = await api('/api/manga', {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      });
+      state.showAddModal = false;
+      state.addUrl = '';
+      state.addError = '';
+      showToast(`已添加《${res.manga.title}》，共 ${res.manga.counts.total} 话`, { type: 'success' });
+      await loadDashboard(true);
+    } catch (err) {
+      state.addError = err.message;
+    } finally {
+      state.addingManga = false;
+      renderModal();
+    }
+  }
+
+  async function handleRemoveManga(slug, title) {
+    state.openMenuId = '';
+    try {
+      const res = await api(`/api/manga/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+      showToast(`已移除《${title}》（本地图片已保留）`, {
+        type: 'info',
+        duration: 7000,
+        actionLabel: '撤销',
+        onAction: async () => {
+          try {
+            await api('/api/manga/restore', {
+              method: 'POST',
+              body: JSON.stringify({ url: res.url }),
+            });
+            showToast(`已恢复追踪《${title}》`, { type: 'success' });
+            if (state.route.view === 'dashboard') await loadDashboard(true);
+            else navigate('#/');
+          } catch (err) {
+            showToast(`恢复失败：${err.message}`, { type: 'error' });
+          }
+        },
+      });
+      if (state.route.view === 'detail' && state.route.slug === slug) {
+        navigate('#/');
+      } else {
+        await loadDashboard(true);
+      }
+    } catch (err) {
+      showToast(`移除失败：${err.message}`, { type: 'error' });
+    }
+  }
+
+  async function handleTranslateChapter(slug, chapterKey, force = false) {
+    state.openMenuId = '';
+    try {
+      const res = await api(`/api/chapters/${encodeURIComponent(slug)}/${encodeURIComponent(chapterKey)}`, {
+        method: 'POST',
+        body: JSON.stringify({ force }),
+      });
+      const msg = res.created ? `已加入翻译队列：${res.job.chapterName}` : `${res.job.chapterName} 已在队列中`;
+      showToast(msg, { type: 'info' });
+      if (state.route.view === 'detail') {
+        await loadDetail(slug, false, true);
+      } else if (state.route.view === 'reader') {
+        await loadReader(slug, chapterKey, true);
+      } else {
+        await loadDashboard(true);
+      }
+      ensurePolling();
+    } catch (err) {
+      showToast(err.message, { type: 'error', duration: 6000 });
+    }
+  }
+
+  async function handleRetryFailed(slug) {
+    state.openMenuId = '';
+    try {
+      const res = await api(`/api/manga/${encodeURIComponent(slug)}/retry-failed`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      if (res.count > 0) {
+        showToast(`已将 ${res.count} 个失败章节加入重试队列`, { type: 'info' });
+        await loadDetail(slug, false, true);
+        ensurePolling();
+      } else {
+        showToast('当前没有失败章节', { type: 'info' });
+      }
+    } catch (err) {
+      showToast(err.message, { type: 'error' });
+    }
+  }
+
+  async function handleTranslateAll(slug, { scope = 'pending', limit = 0, order = 'newest' } = {}) {
+    state.openMenuId = '';
+    try {
+      const res = await api(`/api/manga/${encodeURIComponent(slug)}/translate-all`, {
+        method: 'POST',
+        body: JSON.stringify({ scope, limit, order }),
+      });
+      if (res.queued > 0) {
+        showToast(`已加入批量翻译队列：${res.queued} 话`, { type: 'success' });
+      } else if (res.alreadyQueued > 0) {
+        showToast(`所选 ${res.alreadyQueued} 话已在翻译队列中`, { type: 'info' });
+      } else {
+        showToast('没有需要翻译的章节', { type: 'info' });
+      }
+      if (state.route.view === 'detail' && state.route.slug === slug) {
+        await loadDetail(slug, false, true);
+      } else {
+        await loadDashboard(true);
+      }
+      ensurePolling();
+    } catch (err) {
+      showToast(err.message, { type: 'error', duration: 6000 });
+    }
+  }
+
+  async function handleCancelQueued(slug = '', jobId = '') {
+    state.openMenuId = '';
+    try {
+      const res = await api('/api/jobs/cancel', {
+        method: 'POST',
+        body: JSON.stringify({ slug, jobId }),
+      });
+      if (res.cancelled > 0) {
+        showToast(`已取消 ${res.cancelled} 个排队任务（进行中的当前话会继续完成）`, { type: 'info' });
+      } else {
+        showToast('当前没有排队中的任务', { type: 'info' });
+      }
+      if (state.route.view === 'detail' && state.route.slug) {
+        await loadDetail(state.route.slug, false, true);
+      } else if (state.route.view === 'dashboard') {
+        await loadDashboard(true);
+      } else {
+        const jobsRes = await api('/api/jobs').catch(() => ({ jobs: state.jobs }));
+        state.jobs = jobsRes.jobs || [];
+        renderDrawer();
+      }
+    } catch (err) {
+      showToast(`取消排队失败：${err.message}`, { type: 'error' });
+    }
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const pin = state.authPin.trim();
+    if (!pin) {
+      state.authError = '请输入访问口令';
+      renderAuthGate();
+      return;
+    }
+    state.authSubmitting = true;
+    state.authError = '';
+    renderAuthGate();
+    try {
+      await api('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ pin }),
+      });
+      state.authRequired = false;
+      state.authPin = '';
+      state.authError = '';
+      state.authSubmitting = false;
+      renderAuthGate();
+      showToast('口令验证通过', { type: 'success' });
+      await handleRouteChange();
+    } catch (err) {
+      state.authSubmitting = false;
+      state.authError = err.message || '访问口令不正确';
+      renderAuthGate();
+    }
+  }
+
+  /* ==========================================================================
+     Status Helpers (Unified Terminology: 已翻译 / 待翻译 / 翻译中 / 排队中 / 失败)
+     ========================================================================== */
+  function getOverallHealthStatus() {
+    const h = state.health;
+    if (!h) return { dot: 'dot-muted', text: '连接中…', cls: '' };
+    if (!h.service?.ok) return { dot: 'dot-destructive', text: '翻译服务离线', cls: 'status-text-destructive' };
+    if (h.activeJobs > 0) return { dot: 'dot-info', text: `翻译中 · ${h.activeJobs}`, cls: 'status-text-info' };
+    if (h.failedChapters > 0) return { dot: 'dot-warning', text: `${h.failedChapters} 章失败`, cls: 'status-text-warning' };
+    return { dot: 'dot-success', text: '服务正常', cls: '' };
+  }
+
+  function statusDotClass(status) {
+    if (status === 'done') return 'dot-success';
+    if (status === 'running' || status === 'queued') return 'dot-info';
+    if (status === 'failed') return 'dot-destructive';
+    return 'dot-muted';
+  }
+
+  function chapterStatusBadge(ch) {
+    if (ch.status === 'done') {
+      return `<span class="status-pill"><span class="dot dot-success"></span><span>已翻译</span></span>`;
+    }
+    if (ch.status === 'running') {
+      return `<span class="status-pill"><span class="dot dot-info"></span><span class="status-text-info">翻译中</span></span>`;
+    }
+    if (ch.status === 'queued') {
+      return `<span class="status-pill"><span class="dot dot-info"></span><span>排队中</span></span>`;
+    }
+    if (ch.status === 'failed') {
+      return `<span class="status-pill"><span class="dot dot-destructive"></span><span class="status-text-destructive">失败</span></span>`;
+    }
+    if (ch.status === 'cancelled') {
+      return `<span class="status-pill"><span class="dot dot-muted"></span><span>已取消</span></span>`;
+    }
+    return `<span class="status-pill"><span class="dot dot-muted"></span><span>待翻译</span></span>`;
+  }
+
+  function mangaCoverStatusInfo(m) {
+    if (m.counts.running > 0) return { dot: 'dot-info', text: '翻译中' };
+    if (m.counts.failed > 0) return { dot: 'dot-destructive', text: `${m.counts.failed} 话失败` };
+    if (m.latestChapterStatus === 'done') return { dot: 'dot-success', text: `${m.counts.done}/${m.counts.total} 已翻译` };
+    if (m.counts.total > 0) return { dot: 'dot-warning', text: `${m.counts.done}/${m.counts.total} 有待翻译` };
+    return { dot: 'dot-muted', text: '待检查' };
+  }
+
+  /* ==========================================================================
+     Renderers
+     ========================================================================== */
+  function renderTopbar() {
+    const overall = getOverallHealthStatus();
+    const isDetail = state.route.view === 'detail';
+    const crumbTitle = isDetail ? (state.detailManga?.title || state.route.slug) : '';
+    return `
+      <header class="topbar ${isDetail ? 'is-detail' : ''}">
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            ${isDetail ? `
+              <a href="#/" class="btn btn-ghost btn-icon btn-sm mobile-back-btn" aria-label="返回书架" title="返回书架">
+                ${svgIcon('chevronLeft', 18)}
+              </a>
+            ` : ''}
+            <a href="#/" class="brand">
+              <span class="brand-mark">${svgIcon('bookOpen', 16)}</span>
+              <span>manga18 汉化站</span>
+            </a>
+            ${isDetail ? `<span class="breadcrumb-sep">/</span><span class="breadcrumb-cur truncate">${esc(crumbTitle)}</span>` : ''}
+          </div>
+          <div class="topbar-right">
+            <button type="button" class="status-pill is-clickable" data-action="open-drawer" aria-label="查看服务状态与任务队列" title="点击查看服务连接与任务队列">
+              <span class="dot ${overall.dot}"></span>
+              <span class="${overall.cls} tabular">${esc(overall.text)}</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-icon" data-action="toggle-theme" aria-label="${state.theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'}" title="${state.theme === 'dark' ? '切换到亮色主题' : '切换到暗色主题'}">
+              ${svgIcon(state.theme === 'dark' ? 'sun' : 'moon', 16)}
+            </button>
+          </div>
+        </div>
+      </header>
+    `;
+  }
+
+  function renderActiveStrip() {
+    const running = state.jobs.find(j => j.state === 'running') || state.jobs.find(j => j.state === 'queued');
+    if (!running) return '';
+    const queuedCount = state.jobs.filter(j => j.state === 'queued').length;
+    const prog = running.progress || {};
+    const pct = prog.total > 0 ? Math.min(100, Math.round((prog.current / prog.total) * 100)) : 20;
+    return `
+      <div class="active-strip">
+        <div class="active-strip-info" style="flex:1">
+          ${svgIcon('loader', 15, 'spin')}
+          <div style="min-width:0;flex:1">
+            <div class="truncate"><strong>${esc(running.mangaTitle)}</strong> · ${esc(running.chapterName)} — <span style="color:var(--fg-muted)">${esc(prog.message || '处理中…')}${queuedCount > 0 ? `（另有 ${queuedCount} 话排队中）` : ''}</span></div>
+            <div class="progress-bar" style="margin-top:6px"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        </div>
+        <div class="action-group">
+          ${queuedCount > 0 ? `<button type="button" class="btn btn-outline btn-sm" data-action="cancel-queued">取消排队</button>` : ''}
+          <button type="button" class="btn btn-outline btn-sm" data-action="open-drawer">任务队列</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDashboard() {
+    const totalManga = state.mangaList.length;
+    const totalDone = state.mangaList.reduce((acc, m) => acc + (m.counts?.done || 0), 0);
+
+    let body = '';
+    if (state.loadingDashboard) {
+      body = `
+        <div class="manga-grid">
+          ${[1, 2, 3, 4].map(() => `
+            <div class="manga-card">
+              <div class="manga-cover-wrap skeleton"></div>
+              <div class="manga-card-body">
+                <div class="skeleton" style="height:16px;width:80%"></div>
+                <div class="skeleton" style="height:12px;width:60%"></div>
+                <div class="skeleton" style="height:28px;width:100%;margin-top:4px"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (state.dashboardError) {
+      body = `
+        <div class="state-panel">
+          <div class="state-panel-icon">${svgIcon('alert', 24)}</div>
+          <p class="state-panel-title">无法加载书架数据</p>
+          <p class="state-panel-desc">${esc(state.dashboardError)}</p>
+          <button type="button" class="btn btn-outline" data-action="reload-dashboard">重试</button>
+        </div>
+      `;
+    } else if (totalManga === 0) {
+      body = `
+        <div class="state-panel">
+          <div class="state-panel-icon">${svgIcon('bookOpen', 24)}</div>
+          <p class="state-panel-title">书架还是空的</p>
+          <p class="state-panel-desc">添加一部 manga18.me 漫画主页链接，即可追踪更新与本地翻译阅读。</p>
+          <button type="button" class="btn btn-primary" data-action="open-add-modal">${svgIcon('plus', 15)}<span>添加漫画</span></button>
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="manga-grid">
+          ${state.mangaList.map(m => {
+            const menuId = `card-${m.slug}`;
+            const lastRead = STORAGE.lastRead(m.slug);
+            const readKey = (lastRead && m.counts.done > 0) ? lastRead : m.latestDoneKey;
+            const readLabel = lastRead && lastRead === readKey ? '继续阅读' : '阅读最新';
+            const badge = mangaCoverStatusInfo(m);
+            const fmtDate = formatDate(m.latestDate);
+            const pendingAll = (m.counts.pending || 0) + (m.counts.failed || 0);
+
+            const coverHtml = m.coverUrl
+              ? `<img class="manga-cover-img" src="${esc(m.coverUrl)}" alt="${esc(m.title)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                 <div class="manga-cover-fallback" style="display:none">${svgIcon('bookOpen', 24)}<span class="truncate" style="max-width:100%;font-size:12px">${esc(m.title)}</span></div>`
+              : `<div class="manga-cover-fallback">${svgIcon('bookOpen', 24)}<span class="truncate" style="max-width:100%;font-size:12px">${esc(m.title)}</span></div>`;
+
+            return `
+              <article class="manga-card">
+                <a href="#/manga/${encodeURIComponent(m.slug)}" class="manga-cover-wrap" aria-label="打开 ${esc(m.title)}">
+                  ${coverHtml}
+                  <span class="manga-cover-badge tabular">
+                    <span class="dot ${badge.dot}"></span>
+                    <span>${esc(badge.text)}</span>
+                  </span>
+                </a>
+                <div class="manga-card-body">
+                  <div class="manga-card-head">
+                    <a href="#/manga/${encodeURIComponent(m.slug)}" class="manga-card-title" title="${esc(m.title)}">${esc(m.title)}</a>
+                    <div class="menu-anchor">
+                      <button type="button" class="btn btn-ghost btn-icon btn-sm" data-action="toggle-menu" data-menu-id="${esc(menuId)}" aria-label="更多操作" title="更多操作">
+                        ${svgIcon('more', 15)}
+                      </button>
+                      ${state.openMenuId === menuId ? `
+                        <div class="dropdown" role="menu">
+                          ${pendingAll > 0 ? `
+                            ${pendingAll > 10 ? `
+                              <button type="button" class="dropdown-item" role="menuitem" data-action="translate-all" data-slug="${esc(m.slug)}" data-limit="5" data-order="newest">
+                                ${svgIcon('languages', 14)}<span>一键翻最新 5 话</span>
+                              </button>
+                            ` : ''}
+                            <button type="button" class="dropdown-item" role="menuitem" data-action="translate-all" data-slug="${esc(m.slug)}" data-limit="0" data-order="newest">
+                              ${svgIcon('languages', 14)}<span>一键翻全部未翻 (${pendingAll})</span>
+                            </button>
+                            <div class="dropdown-sep"></div>
+                          ` : ''}
+                          <button type="button" class="dropdown-item" role="menuitem" data-action="check-single" data-slug="${esc(m.slug)}">
+                            ${svgIcon('refresh', 14)}<span>检查更新</span>
+                          </button>
+                          <a class="dropdown-item" role="menuitem" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">
+                            ${svgIcon('external', 14)}<span>打开原站</span>
+                          </a>
+                          <div class="dropdown-sep"></div>
+                          <button type="button" class="dropdown-item is-danger" role="menuitem" data-action="remove-manga" data-slug="${esc(m.slug)}" data-title="${esc(m.title)}">
+                            ${svgIcon('trash', 14)}<span>移除追踪</span>
+                          </button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                  <div class="manga-card-meta tabular">
+                    <span class="truncate">${esc(m.latestChapter || '暂无章节')}</span>
+                    <span class="nowrap" style="color:var(--fg-subtle)">${esc(fmtDate)}</span>
+                  </div>
+                  <div class="manga-card-footer">
+                    ${readKey
+                      ? `<a href="#/read/${encodeURIComponent(m.slug)}/${encodeURIComponent(readKey)}" class="btn btn-outline btn-sm" style="width:100%">${esc(readLabel)}</a>`
+                      : `<a href="#/manga/${encodeURIComponent(m.slug)}" class="btn btn-outline btn-sm" style="width:100%">查看章节</a>`
+                    }
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    return `
+      ${renderTopbar()}
+      <main class="container">
+        <div class="page-header">
+          <div class="page-title-group">
+            <h1 class="page-title">书架</h1>
+            ${!state.loadingDashboard && !state.dashboardError ? `<span class="page-meta tabular nowrap">${totalManga} 部追踪 · ${totalDone} 话已翻译</span>` : ''}
+          </div>
+          <div class="action-group">
+            <button type="button" class="btn btn-outline" data-action="open-add-modal">
+              ${svgIcon('plus', 15)}<span>添加漫画</span>
+            </button>
+            <button type="button" class="btn btn-primary" data-action="check-all" ${state.checkingUpdates || totalManga === 0 ? 'disabled' : ''}>
+              ${svgIcon(state.checkingUpdates ? 'loader' : 'refresh', 14, state.checkingUpdates ? 'spin' : '')}
+              <span>${state.checkingUpdates ? '检查中…' : '检查更新'}</span>
+            </button>
+          </div>
+        </div>
+        ${renderActiveStrip()}
+        ${body}
+      </main>
+    `;
+  }
+
+  function renderDetail() {
+    if (state.loadingDetail) {
+      return `
+        ${renderTopbar()}
+        <main class="container">
+          <div class="detail-hero">
+            <div class="detail-cover skeleton"></div>
+            <div class="detail-info">
+              <div class="skeleton" style="height:26px;width:240px"></div>
+              <div class="skeleton" style="height:16px;width:300px"></div>
+              <div class="skeleton" style="height:32px;width:220px"></div>
+            </div>
+          </div>
+          <div class="chapter-list">
+            ${[1, 2, 3, 4].map(() => `<div class="chapter-row"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="skeleton" style="height:16px;width:130px"></div><div class="skeleton" style="height:12px;width:110px"></div></div><div class="skeleton" style="height:28px;width:72px"></div></div>`).join('')}
+          </div>
+        </main>
+      `;
+    }
+
+    if (state.detailError || !state.detailManga) {
+      return `
+        ${renderTopbar()}
+        <main class="container">
+          <div class="state-panel">
+            <div class="state-panel-icon">${svgIcon('alert', 24)}</div>
+            <p class="state-panel-title">无法加载漫画详情</p>
+            <p class="state-panel-desc">${esc(state.detailError || '未找到该漫画')}</p>
+            <div class="action-group">
+              <a href="#/" class="btn btn-outline">返回书架</a>
+              <button type="button" class="btn btn-primary" data-action="reload-detail">重试</button>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    const m = state.detailManga;
+    const allChapters = state.detailChapters;
+    const counts = m.counts;
+    const lastRead = STORAGE.lastRead(m.slug);
+    const lastReadCh = lastRead ? allChapters.find(c => c.key === lastRead && c.status === 'done') : null;
+    const latestCh = allChapters[0] || null;
+    const latestDoneCh = allChapters.find(c => c.status === 'done') || null;
+
+    let primaryCta = '';
+    if (lastReadCh) {
+      primaryCta = `<a href="#/read/${encodeURIComponent(m.slug)}/${encodeURIComponent(lastReadCh.key)}" class="btn btn-primary">${svgIcon('bookOpen', 14)}<span>继续阅读 ${esc(lastReadCh.name)}</span></a>`;
+    } else if (latestDoneCh) {
+      primaryCta = `<a href="#/read/${encodeURIComponent(m.slug)}/${encodeURIComponent(latestDoneCh.key)}" class="btn btn-primary">${svgIcon('bookOpen', 14)}<span>阅读 ${esc(latestDoneCh.name)}</span></a>`;
+    } else if (latestCh) {
+      const busy = latestCh.status === 'running' || latestCh.status === 'queued';
+      primaryCta = `<button type="button" class="btn btn-primary" data-action="translate-ch" data-slug="${esc(m.slug)}" data-key="${esc(latestCh.key)}" ${busy ? 'disabled' : ''}>${svgIcon(busy ? 'loader' : 'languages', 14, busy ? 'spin' : '')}<span>${busy ? '翻译中…' : `翻译最新话 (${latestCh.name})`}</span></button>`;
+    }
+
+    const q = state.searchQuery.trim().toLowerCase();
+    let filtered = allChapters.filter(c => {
+      if (state.filterTab === 'done' && c.status !== 'done') return false;
+      if (state.filterTab === 'pending' && c.status !== 'pending' && c.status !== 'running' && c.status !== 'queued') return false;
+      if (state.filterTab === 'failed' && c.status !== 'failed') return false;
+      if (q && !c.name.toLowerCase().includes(q) && !c.key.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!state.sortDesc) {
+      filtered = [...filtered].reverse();
+    }
+
+    const menuId = `detail-${m.slug}`;
+    const batchMenuId = `batch-${m.slug}`;
+    const untranslatedCount = (counts.pending || 0) + (counts.failed || 0);
+    const queuedForManga = state.jobs.filter(j => j.slug === m.slug && j.state === 'queued').length;
+    const coverHtml = m.coverUrl
+      ? `<img src="${esc(m.coverUrl)}" alt="${esc(m.title)}" onerror="this.style.display='none';" />`
+      : svgIcon('bookOpen', 24);
+    const latestFmtDate = formatDate(m.latestDate);
+
+    return `
+      ${renderTopbar()}
+      <main class="container">
+        <section class="detail-hero">
+          <div class="detail-cover">${coverHtml}</div>
+          <div class="detail-info">
+            <div class="detail-title-row">
+              <h1 class="detail-title">${esc(m.title)}</h1>
+              <a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-icon btn-sm" aria-label="在 manga18.me 查看原页" title="在 manga18.me 查看原页">
+                ${svgIcon('external', 14)}
+              </a>
+            </div>
+            <div class="detail-meta-row tabular">
+              <span class="nowrap">共 ${counts.total} 话</span>
+              <span class="nowrap">已翻译 ${counts.done} 话</span>
+              ${m.latestChapter ? `<span class="nowrap">最新 ${esc(m.latestChapter)}${latestFmtDate ? ` (${esc(latestFmtDate)})` : ''}</span>` : ''}
+              ${m.lastChecked ? `<span class="nowrap">检查于 ${esc(m.lastChecked.slice(5, 16))}</span>` : ''}
+            </div>
+            <div class="detail-actions">
+              ${primaryCta}
+              ${untranslatedCount > 0 ? (untranslatedCount <= 5 ? `
+                <button type="button" class="btn btn-outline" data-action="translate-all" data-slug="${esc(m.slug)}" data-limit="0" data-order="newest">
+                  ${svgIcon('languages', 14)}<span>一键翻译 (${untranslatedCount} 话)</span>
+                </button>
+              ` : `
+                <div class="menu-anchor">
+                  <button type="button" class="btn btn-outline" data-action="toggle-menu" data-menu-id="${esc(batchMenuId)}" aria-haspopup="menu" aria-expanded="${state.openMenuId === batchMenuId}">
+                    ${svgIcon('languages', 14)}<span>一键翻译</span>${svgIcon('chevronDown', 13)}
+                  </button>
+                  ${state.openMenuId === batchMenuId ? `
+                    <div class="dropdown is-left" role="menu">
+                      <button type="button" class="dropdown-item" role="menuitem" data-action="translate-all" data-slug="${esc(m.slug)}" data-limit="5" data-order="newest">
+                        ${svgIcon('languages', 14)}<span>翻译最新 5 话</span>
+                      </button>
+                      ${untranslatedCount > 10 ? `
+                        <button type="button" class="dropdown-item" role="menuitem" data-action="translate-all" data-slug="${esc(m.slug)}" data-limit="10" data-order="newest">
+                          ${svgIcon('languages', 14)}<span>翻译最新 10 话</span>
+                        </button>
+                      ` : ''}
+                      <div class="dropdown-sep"></div>
+                      <button type="button" class="dropdown-item" role="menuitem" data-action="translate-all" data-slug="${esc(m.slug)}" data-limit="0" data-order="newest">
+                        ${svgIcon('languages', 14)}<span>全部未翻 · 最新优先 (${untranslatedCount} 话)</span>
+                      </button>
+                      <button type="button" class="dropdown-item" role="menuitem" data-action="translate-all" data-slug="${esc(m.slug)}" data-limit="0" data-order="oldest">
+                        ${svgIcon('languages', 14)}<span>全部未翻 · 从最早起 (${untranslatedCount} 话)</span>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              `) : ''}
+              ${queuedForManga > 0 ? `
+                <button type="button" class="btn btn-outline" data-action="cancel-queued" data-slug="${esc(m.slug)}">
+                  ${svgIcon('stopCircle', 14)}<span>取消排队 (${queuedForManga})</span>
+                </button>
+              ` : ''}
+              <button type="button" class="btn btn-outline" data-action="refresh-detail" ${state.refreshingDetail ? 'disabled' : ''}>
+                ${svgIcon(state.refreshingDetail ? 'loader' : 'refresh', 14, state.refreshingDetail ? 'spin' : '')}
+                <span>${state.refreshingDetail ? '检查中…' : '检查更新'}</span>
+              </button>
+              ${counts.failed > 0 ? `
+                <button type="button" class="btn btn-outline" data-action="retry-failed" data-slug="${esc(m.slug)}">
+                  ${svgIcon('rotateCw', 14)}<span>重试失败 (${counts.failed})</span>
+                </button>
+              ` : ''}
+              <div class="menu-anchor">
+                <button type="button" class="btn btn-outline btn-icon" data-action="toggle-menu" data-menu-id="${esc(menuId)}" aria-label="更多操作" title="更多操作">
+                  ${svgIcon('more', 15)}
+                </button>
+                ${state.openMenuId === menuId ? `
+                  <div class="dropdown" role="menu">
+                    <a class="dropdown-item" role="menuitem" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">
+                      ${svgIcon('external', 14)}<span>打开原站</span>
+                    </a>
+                    <div class="dropdown-sep"></div>
+                    <button type="button" class="dropdown-item is-danger" role="menuitem" data-action="remove-manga" data-slug="${esc(m.slug)}" data-title="${esc(m.title)}">
+                      ${svgIcon('trash', 14)}<span>移除追踪</span>
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        ${renderActiveStrip()}
+
+        <div class="toolbar">
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" aria-selected="${state.filterTab === 'all'}" class="tab-btn ${state.filterTab === 'all' ? 'is-active' : ''}" data-action="set-tab" data-tab="all">
+              <span>全部</span><span class="tab-count tabular">${counts.total}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="${state.filterTab === 'done'}" class="tab-btn ${state.filterTab === 'done' ? 'is-active' : ''}" data-action="set-tab" data-tab="done">
+              <span>已翻译</span><span class="tab-count tabular">${counts.done}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="${state.filterTab === 'pending'}" class="tab-btn ${state.filterTab === 'pending' ? 'is-active' : ''}" data-action="set-tab" data-tab="pending">
+              <span>待翻译</span><span class="tab-count tabular">${counts.pending + counts.running}</span>
+            </button>
+            ${counts.failed > 0 ? `
+              <button type="button" role="tab" aria-selected="${state.filterTab === 'failed'}" class="tab-btn ${state.filterTab === 'failed' ? 'is-active' : ''}" data-action="set-tab" data-tab="failed">
+                <span>失败</span><span class="tab-count tabular">${counts.failed}</span>
+              </button>
+            ` : ''}
+          </div>
+          <div class="toolbar-right">
+            <div class="search-wrap">
+              <span class="search-icon">${svgIcon('search', 14)}</span>
+              <input type="search" class="input search-input" id="chapter-search" placeholder="筛选章节号…" value="${esc(state.searchQuery)}" aria-label="筛选章节" />
+            </div>
+            <button type="button" class="btn btn-outline" data-action="toggle-sort" title="切换排序方向">
+              ${svgIcon('arrowUpDown', 14)}<span>${state.sortDesc ? '最新在前' : '最早在前'}</span>
+            </button>
+          </div>
+        </div>
+
+        ${filtered.length === 0 ? `
+          <div class="state-panel">
+            <p class="state-panel-title">没有符合条件的章节</p>
+            <p class="state-panel-desc">${allChapters.length === 0 ? '点击上方「检查更新」获取完整章节列表。' : '尝试切换筛选标签或清空搜索词。'}</p>
+          </div>
+        ` : `
+          <div class="chapter-list" role="list">
+            ${filtered.map(ch => {
+              const isRead = STORAGE.isRead(m.slug, ch.key);
+              const prog = ch.jobProgress;
+              const pct = prog && prog.total > 0 ? Math.min(100, Math.round((prog.current / prog.total) * 100)) : 25;
+              const chMenuId = `ch-${m.slug}-${ch.key}`;
+              const fmtDate = formatDate(ch.date);
+              const metaParts = [];
+              if (fmtDate) metaParts.push(fmtDate);
+              if (ch.pages > 0) metaParts.push(`${ch.pages} 页`);
+              const boxTitle = ch.boxes > 0 ? `已翻译 ${ch.boxes} 个文字框` : '';
+
+              let subHtml = '';
+              if (ch.status === 'running' || ch.status === 'queued') {
+                subHtml = `
+                  <div class="chapter-sub-row truncate">${esc(prog?.message || '排队等待中…')}</div>
+                  <div class="progress-bar" style="max-width:240px;margin-top:2px"><div class="progress-fill" style="width:${pct}%"></div></div>
+                `;
+              } else if (ch.status === 'failed' && ch.error) {
+                subHtml = `<div class="chapter-sub-row is-error truncate" title="${esc(ch.error)}">${esc(ch.error)}</div>`;
+              } else if (metaParts.length > 0) {
+                subHtml = `<div class="chapter-sub-row tabular" title="${esc(boxTitle)}">${metaParts.map(p => `<span class="nowrap">${esc(p)}</span>`).join('')}</div>`;
+              }
+
+              let actionsHtml = '';
+              if (ch.status === 'done') {
+                actionsHtml = `
+                  <a href="#/read/${encodeURIComponent(m.slug)}/${encodeURIComponent(ch.key)}" class="btn btn-outline btn-sm">阅读</a>
+                  <div class="menu-anchor">
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" data-action="toggle-menu" data-menu-id="${esc(chMenuId)}" aria-label="章节更多操作" title="更多操作">
+                      ${svgIcon('more', 14)}
+                    </button>
+                    ${state.openMenuId === chMenuId ? `
+                      <div class="dropdown" role="menu">
+                        <button type="button" class="dropdown-item" role="menuitem" data-action="translate-ch" data-slug="${esc(m.slug)}" data-key="${esc(ch.key)}" data-force="1">
+                          ${svgIcon('rotateCw', 14)}<span>重新翻译</span>
+                        </button>
+                        <a class="dropdown-item" role="menuitem" href="${esc(ch.url)}" target="_blank" rel="noopener noreferrer">
+                          ${svgIcon('external', 14)}<span>打开原站本话</span>
+                        </a>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              } else if (ch.status === 'running' || ch.status === 'queued') {
+                actionsHtml = `
+                  <a href="#/read/${encodeURIComponent(m.slug)}/${encodeURIComponent(ch.key)}" class="btn btn-ghost btn-sm">看进度</a>
+                `;
+              } else if (ch.status === 'failed') {
+                actionsHtml = `
+                  <button type="button" class="btn btn-outline btn-sm" data-action="translate-ch" data-slug="${esc(m.slug)}" data-key="${esc(ch.key)}" data-force="1">重试</button>
+                `;
+              } else {
+                actionsHtml = `
+                  <button type="button" class="btn btn-outline btn-sm" data-action="translate-ch" data-slug="${esc(m.slug)}" data-key="${esc(ch.key)}">翻译</button>
+                `;
+              }
+
+              return `
+                <div class="chapter-row" role="listitem">
+                  <div class="chapter-main">
+                    <div class="chapter-name-line">
+                      <a href="#/read/${encodeURIComponent(m.slug)}/${encodeURIComponent(ch.key)}" class="chapter-link truncate tabular">${esc(ch.name)}</a>
+                      ${isRead ? '<span class="read-tag">已读</span>' : ''}
+                    </div>
+                    ${subHtml}
+                  </div>
+                  <div class="chapter-right">
+                    ${chapterStatusBadge(ch)}
+                    <div class="chapter-actions">${actionsHtml}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </main>
+    `;
+  }
+
+  function renderReader() {
+    const slug = state.route.slug;
+    const chKey = state.route.chapterKey;
+    const data = state.readerData;
+    const prefs = state.readerPrefs;
+    const widths = [
+      { id: '640', label: '窄栏', css: '640px' },
+      { id: '760', label: '适中', css: '760px' },
+      { id: '920', label: '宽栏', css: '920px' },
+      { id: '100%', label: '铺满', css: '100%' },
+    ];
+    const curWidth = widths.find(w => w.id === prefs.width) || widths[1];
+
+    const chapter = data?.chapter;
+    const pages = data?.pages || [];
+    const totalPages = pages.length;
+    const readerMenuId = 'reader-more';
+
+    const barHtml = `
+      <div class="reader-progress-track" aria-hidden="true">
+        <div class="reader-progress-fill" id="reader-progress-fill"></div>
+      </div>
+      <header class="reader-bar ${state.readerBarVisible ? '' : 'is-hidden'}" id="reader-bar">
+        <div class="reader-bar-inner">
+          <div class="reader-bar-left">
+            <a href="#/manga/${encodeURIComponent(slug)}" class="reader-btn" aria-label="返回漫画目录">
+              ${svgIcon('chevronLeft', 15)}<span>目录</span>
+            </a>
+            <span class="reader-title-text truncate" style="font-size:13px;font-weight:500;color:var(--reader-fg-subtle)">${esc(data?.manga?.title || slug)}</span>
+          </div>
+          <div class="reader-bar-center">
+            <button type="button" class="reader-btn" data-action="reader-nav" data-key="${esc(data?.prev?.key || '')}" ${data?.prev ? '' : 'disabled'} aria-label="上一话" title="上一话 (←)">
+              ${svgIcon('chevronLeft', 16)}
+            </button>
+            <div class="reader-picker-wrap">
+              <button type="button" class="reader-picker-btn tabular" data-action="toggle-reader-picker" aria-haspopup="listbox" aria-expanded="${state.readerPickerOpen}">
+                <span class="truncate">${esc(chapter?.name || chKey)}</span>
+                ${svgIcon('chevronDown', 13)}
+              </button>
+              ${state.readerPickerOpen && data?.chapters ? `
+                <div class="reader-picker-menu" role="listbox">
+                  ${data.chapters.map(c => `
+                    <button type="button" role="option" aria-selected="${c.key === chKey}" class="reader-picker-item tabular ${c.key === chKey ? 'is-current' : ''}" data-action="reader-nav" data-key="${esc(c.key)}">
+                      <span class="truncate">${esc(c.name)}</span>
+                      <span style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;font-size:11px;color:var(--reader-fg-subtle)">
+                        <span class="dot ${statusDotClass(c.status)}"></span>
+                        <span>${c.status === 'done' ? '已翻译' : c.status === 'failed' ? '失败' : '待翻译'}</span>
+                      </span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+            <button type="button" class="reader-btn" data-action="reader-nav" data-key="${esc(data?.next?.key || '')}" ${data?.next ? '' : 'disabled'} aria-label="下一话" title="下一话 (→)">
+              ${svgIcon('chevronRight', 16)}
+            </button>
+          </div>
+          <div class="reader-bar-right">
+            ${totalPages > 0 ? `<span class="reader-counter tabular nowrap" id="reader-page-counter">${state.readerCurrentPage} / ${totalPages}</span>` : ''}
+            ${data?.hasOrig ? `
+              <button type="button" class="reader-btn reader-btn-outline ${state.readerShowOrig ? 'is-orig-active' : ''}" id="reader-orig-btn" data-action="toggle-reader-orig" title="一键切换译文 / 原图 (快捷键 O)" style="${state.readerShowOrig ? 'border-color:var(--primary);color:var(--reader-fg);' : ''}">
+                ${svgIcon('languages', 13)}<span>${state.readerShowOrig ? '原图' : '译文'}</span>
+              </button>
+            ` : ''}
+            <button type="button" class="reader-btn reader-btn-outline reader-width-btn" data-action="cycle-reader-width" title="切换画面宽度（窄栏 / 适中 / 宽栏 / 铺满）">
+              ${svgIcon('columns', 13)}<span>${esc(curWidth.label)}</span>
+            </button>
+            <button type="button" class="reader-btn reader-btn-outline reader-gap-btn" data-action="toggle-reader-gap" title="切换无缝拼接 / 留白分隔">
+              ${svgIcon('rows', 13)}<span>${prefs.gap ? '留白' : '无缝'}</span>
+            </button>
+            ${chapter ? `
+              <div class="menu-anchor">
+                <button type="button" class="reader-btn" data-action="toggle-menu" data-menu-id="${readerMenuId}" aria-label="更多阅读选项" title="更多阅读选项">
+                  ${svgIcon('more', 15)}
+                </button>
+                ${state.openMenuId === readerMenuId ? `
+                  <div class="dropdown reader-dropdown" role="menu">
+                    <a class="dropdown-item" role="menuitem" href="${esc(chapter.url)}" target="_blank" rel="noopener noreferrer">
+                      ${svgIcon('external', 14)}<span>查看原站本话</span>
+                    </a>
+                    <button type="button" class="dropdown-item" role="menuitem" data-action="translate-ch" data-slug="${esc(slug)}" data-key="${esc(chKey)}" data-force="1">
+                      ${svgIcon('rotateCw', 14)}<span>重新翻译本话</span>
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      </header>
+    `;
+
+    let stageContent = '';
+    if (state.loadingReader) {
+      stageContent = `
+        <div class="reader-translate-box">
+          ${svgIcon('loader', 22, 'spin')}
+          <p class="reader-translate-desc">正在加载章节…</p>
+        </div>
+      `;
+    } else if (state.readerError || !data) {
+      stageContent = `
+        <div class="reader-translate-box">
+          ${svgIcon('alert', 22)}
+          <h2 class="reader-translate-title">加载失败</h2>
+          <p class="reader-translate-desc">${esc(state.readerError || '未找到该章节')}</p>
+          <a href="#/manga/${encodeURIComponent(slug)}" class="btn btn-primary">返回目录</a>
+        </div>
+      `;
+    } else if (chapter.status === 'done' && pages.length > 0) {
+      stageContent = `
+        <div class="reader-strip ${prefs.gap ? 'has-gap' : ''}" id="reader-strip" style="max-width:${curWidth.css}">
+          ${pages.map(p => {
+            const imgSrc = (state.readerShowOrig && p.origUrl) ? p.origUrl : p.url;
+            return `
+            <div class="reader-page" data-page-index="${p.index}" data-trans-url="${esc(p.url)}" data-orig-url="${esc(p.origUrl || '')}">
+              <img src="${esc(imgSrc)}" alt="${esc(chapter.name)} 第 ${p.index} 页" loading="${p.index <= 2 ? 'eager' : 'lazy'}" decoding="async" />
+            </div>
+          `;
+          }).join('')}
+        </div>
+        <div class="reader-footer-wrap">
+          <div class="reader-footer">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <span style="font-size:13px;font-weight:500">${esc(chapter.name)} 阅读完毕</span>
+              <span class="tabular" style="font-size:12px;color:var(--reader-fg-subtle)">共 ${totalPages} 页</span>
+            </div>
+            <div class="reader-footer-nav">
+              ${data.prev
+                ? `<a href="#/read/${encodeURIComponent(slug)}/${encodeURIComponent(data.prev.key)}" class="reader-footer-btn">${svgIcon('chevronLeft', 15)}<span class="truncate">上一话 · ${esc(data.prev.name)}</span></a>`
+                : `<button type="button" class="reader-footer-btn" disabled>已是第一话</button>`
+              }
+              <a href="#/manga/${encodeURIComponent(slug)}" class="reader-footer-btn">返回目录</a>
+              ${data.next
+                ? `<a href="#/read/${encodeURIComponent(slug)}/${encodeURIComponent(data.next.key)}" class="reader-footer-btn"><span class="truncate">下一话 · ${esc(data.next.name)}${data.next.status === 'done' ? '' : '（待翻译）'}</span>${svgIcon('chevronRight', 15)}</a>`
+                : `<button type="button" class="reader-footer-btn" disabled>已是最新话</button>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      const job = data.activeJob;
+      const isWorking = chapter.status === 'running' || chapter.status === 'queued' || (job && ['queued', 'running'].includes(job.state));
+      const serviceOnline = state.health ? Boolean(state.health.service?.ok) : true;
+      const prog = job?.progress || chapter.jobProgress || {};
+      const pct = prog.total > 0 ? Math.min(100, Math.round((prog.current / prog.total) * 100)) : 20;
+
+      if (isWorking) {
+        stageContent = `
+          <div class="reader-translate-box">
+            ${svgIcon('loader', 24, 'spin')}
+            <h2 class="reader-translate-title">正在翻译 ${esc(chapter.name)}</h2>
+            <p class="reader-translate-desc tabular">${esc(prog.message || '排队等待本机服务处理…')}</p>
+            <div class="progress-bar" style="max-width:300px"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <p class="reader-translate-desc" style="font-size:12px">完成后将自动载入阅读画面，也可以先返回目录浏览其他章节。</p>
+            <a href="#/manga/${encodeURIComponent(slug)}" class="reader-footer-btn" style="height:32px">返回目录</a>
+          </div>
+        `;
+      } else if (chapter.status === 'failed') {
+        stageContent = `
+          <div class="reader-translate-box">
+            ${svgIcon('alert', 24)}
+            <h2 class="reader-translate-title">${esc(chapter.name)} 翻译失败</h2>
+            <p class="reader-translate-desc">${esc(chapter.error || '请检查网络连接及 image-hanhua 本地服务日志')}</p>
+            <button type="button" class="btn btn-primary" data-action="translate-ch" data-slug="${esc(slug)}" data-key="${esc(chKey)}" data-force="1" ${serviceOnline ? '' : 'disabled'}>
+              ${svgIcon('rotateCw', 14)}<span>重新翻译此章</span>
+            </button>
+            ${!serviceOnline ? `<p class="reader-translate-desc" style="color:var(--warning)">本机 image-hanhua 服务（127.0.0.1:17863）未启动，暂时无法翻译。</p>` : ''}
+          </div>
+        `;
+      } else {
+        stageContent = `
+          <div class="reader-translate-box">
+            ${svgIcon('languages', 24)}
+            <h2 class="reader-translate-title">${esc(chapter.name)} 尚未翻译</h2>
+            <p class="reader-translate-desc">${chapter.date ? `更新于 ${esc(formatDate(chapter.date))} · ` : ''}点击下方按钮即可就地下载、OCR 并 AI 翻译本话。</p>
+            <button type="button" class="btn btn-primary" data-action="translate-ch" data-slug="${esc(slug)}" data-key="${esc(chKey)}" ${serviceOnline ? '' : 'disabled'}>
+              ${svgIcon('languages', 14)}<span>就地翻译此章</span>
+            </button>
+            ${!serviceOnline ? `<p class="reader-translate-desc" style="color:var(--warning)">本机 image-hanhua 服务（127.0.0.1:17863）未启动，请先启动服务后再试。</p>` : ''}
+          </div>
+        `;
+      }
+    }
+
+    return `
+      ${barHtml}
+      <main class="reader-stage" id="reader-stage">
+        ${stageContent}
+      </main>
+      <button type="button" class="reader-top-fab ${state.readerShowTopFab ? 'is-visible' : ''}" id="reader-top-fab" data-action="scroll-top" aria-label="回到顶部" title="回到顶部">
+        ${svgIcon('arrowUp', 16)}
+      </button>
+    `;
+  }
+
+  function renderModal() {
+    const root = document.getElementById('modal-root');
+    if (!state.showAddModal) {
+      root.innerHTML = '';
+      return;
+    }
+    root.innerHTML = `
+      <div class="modal-backdrop" data-action="close-modal-backdrop">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+          <div class="modal-header">
+            <h2 class="modal-title" id="add-modal-title">添加漫画追踪</h2>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" data-action="close-add-modal" aria-label="关闭">
+              ${svgIcon('x', 15)}
+            </button>
+          </div>
+          <form id="add-manga-form">
+            <div class="modal-body">
+              <div class="field">
+                <label class="field-label" for="manga-url-input">manga18.me 漫画主页链接</label>
+                <input
+                  id="manga-url-input"
+                  class="input"
+                  type="url"
+                  required
+                  placeholder="https://manga18.me/manga/example-slug"
+                  value="${esc(state.addUrl)}"
+                  ${state.addingManga ? 'disabled' : ''}
+                />
+                ${state.addError ? `<div class="field-error">${esc(state.addError)}</div>` : ''}
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" data-action="close-add-modal" ${state.addingManga ? 'disabled' : ''}>取消</button>
+              <button type="submit" class="btn btn-primary" ${state.addingManga ? 'disabled' : ''}>
+                ${state.addingManga ? svgIcon('loader', 14, 'spin') : ''}
+                <span>${state.addingManga ? '校验并拉取中…' : '添加追踪'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    const input = document.getElementById('manga-url-input');
+    if (input) {
+      input.focus();
+      input.addEventListener('input', e => {
+        state.addUrl = e.target.value;
+        if (state.addError) {
+          state.addError = '';
+          const errEl = root.querySelector('.field-error');
+          if (errEl) errEl.remove();
+        }
+      });
+    }
+    const form = document.getElementById('add-manga-form');
+    if (form) form.addEventListener('submit', handleAddMangaSubmit);
+  }
+
+  function renderDrawer() {
+    const root = document.getElementById('drawer-root');
+    if (!state.showDrawer) {
+      root.innerHTML = '';
+      return;
+    }
+    const h = state.health;
+    const svcOk = Boolean(h?.service?.ok);
+    const svcUrl = h?.serviceUrl || 'http://127.0.0.1:17863';
+    const jobs = state.jobs || [];
+    const isLocalBrowser = ['127.0.0.1', 'localhost', '::1'].includes(window.location.hostname);
+    const lan = h?.lan || { enabled: false, urls: [], remoteUrls: [] };
+    const remoteUrls = lan.remoteUrls || [];
+    const pinEnabled = Boolean(h?.auth?.pinEnabled);
+    const totalQueued = jobs.filter(j => j.state === 'queued').length;
+
+    root.innerHTML = `
+      <div class="drawer-backdrop" data-action="close-drawer-backdrop">
+        <aside class="drawer" role="dialog" aria-modal="true" aria-label="服务状态与任务队列">
+          <div class="modal-header">
+            <h2 class="modal-title">服务与任务队列</h2>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" data-action="close-drawer" aria-label="关闭">
+              ${svgIcon('x', 15)}
+            </button>
+          </div>
+          <div class="drawer-body">
+            <div>
+              <h3 class="drawer-section-title">本机翻译服务</h3>
+              <div class="service-box">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                  <span style="display:inline-flex;align-items:center;gap:6px;font-weight:500">
+                    <span class="dot ${svcOk ? 'dot-success' : 'dot-destructive'}"></span>
+                    <span>${svcOk ? 'image-hanhua 运行中' : 'image-hanhua 未连接'}</span>
+                  </span>
+                  <div style="display:inline-flex;gap:6px">
+                    <button type="button" class="btn btn-outline btn-sm" data-action="recheck-health">重试连接</button>
+                    ${isLocalBrowser ? `
+                      <a href="${esc(svcUrl)}/ai-settings" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                        AI 设置 ${svgIcon('external', 12)}
+                      </a>
+                    ` : ''}
+                  </div>
+                </div>
+                <div style="font-size:12px;color:var(--fg-muted)" class="tabular">${esc(svcUrl)}${isLocalBrowser ? '' : '（仅 Mac 本机可配置）'}</div>
+                ${!svcOk && h?.service?.error ? `<div style="font-size:12px;color:var(--destructive)">${esc(h.service.error)}</div>` : ''}
+              </div>
+            </div>
+
+            <div>
+              <h3 class="drawer-section-title">手机访问（局域网 / 跨网）</h3>
+              <div class="service-box">
+                ${lan.enabled && lan.urls && lan.urls.length > 0 ? `
+                  <div style="font-size:12px;color:var(--fg-muted)">同一 Wi-Fi 下手机浏览器打开：</div>
+                  ${lan.urls.map(u => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                      <code style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace" class="truncate tabular">${esc(u)}</code>
+                      <button type="button" class="btn btn-outline btn-sm" data-action="copy-text" data-text="${esc(u)}">复制</button>
+                    </div>
+                  `).join('')}
+                ` : lan.enabled ? `
+                  <div style="font-size:12px;color:var(--fg-muted)">已监听局域网端口，请在 Mac 系统设置 → Wi-Fi 查看本机 IP，手机访问 <code>http://&lt;本机IP&gt;:17864</code>。</div>
+                ` : `
+                  <div style="font-size:12px;color:var(--fg-muted)">当前为仅本机模式（127.0.0.1），使用 <code>webapp.py --lan</code> 可开放手机访问。</div>
+                `}
+                ${remoteUrls.length > 0 ? `
+                  <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;display:flex;flex-direction:column;gap:6px">
+                    <div style="font-size:12px;color:var(--fg-muted)">跨局域网（Tailscale 异地访问）：</div>
+                    ${remoteUrls.map(u => `
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                        <code style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace" class="truncate tabular">${esc(u)}</code>
+                        <button type="button" class="btn btn-outline btn-sm" data-action="copy-text" data-text="${esc(u)}">复制</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : `
+                  <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;font-size:12px;color:var(--fg-muted)">
+                    不在同一 Wi-Fi？推荐 Mac 与 iPhone 同装 Tailscale 私有组网，或设置访问口令后搭配 Cloudflare Tunnel。
+                  </div>
+                `}
+                ${pinEnabled ? `
+                  <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--success)">
+                    ${svgIcon('lock', 12)}<span>远程访问口令保护已开启（本机免密）</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:var(--space-2)">
+                <h3 class="drawer-section-title" style="margin:0">最近任务（${jobs.length}）</h3>
+                ${totalQueued > 0 ? `<button type="button" class="btn btn-outline btn-sm" data-action="cancel-queued">取消排队 (${totalQueued})</button>` : ''}
+              </div>
+              ${jobs.length === 0 ? `
+                <div class="service-box" style="color:var(--fg-muted);text-align:center;padding:24px 12px">
+                  暂无后台翻译任务
+                </div>
+              ` : `
+                <div class="job-list">
+                  ${jobs.slice(0, 20).map(j => {
+                    const prog = j.progress || {};
+                    const pct = prog.total > 0 ? Math.min(100, Math.round((prog.current / prog.total) * 100)) : (j.state === 'done' ? 100 : 20);
+                    return `
+                      <div class="job-item">
+                        <div class="job-item-top">
+                          <span class="truncate" style="font-weight:500">${esc(j.mangaTitle)} · ${esc(j.chapterName)}</span>
+                          ${chapterStatusBadge({ status: j.state })}
+                        </div>
+                        <div style="font-size:12px;color:${j.state === 'failed' ? 'var(--destructive)' : 'var(--fg-muted)'}" class="truncate" title="${esc(j.error || prog.message || '')}">
+                          ${esc(j.error || prog.message || '')}
+                        </div>
+                        ${(j.state === 'running' || j.state === 'queued') ? `
+                          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </aside>
+      </div>
+    `;
+  }
+
+  function renderAuthGate() {
+    const root = document.getElementById('auth-root');
+    if (!root) return;
+    if (!state.authRequired) {
+      root.innerHTML = '';
+      return;
+    }
+    root.innerHTML = `
+      <div class="modal-backdrop" style="z-index:80">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" style="max-width:360px">
+          <div class="modal-header">
+            <h2 class="modal-title" id="auth-modal-title" style="display:inline-flex;align-items:center;gap:8px">
+              ${svgIcon('lock', 15)}<span>远程访问验证</span>
+            </h2>
+          </div>
+          <form id="auth-login-form">
+            <div class="modal-body">
+              <div class="field">
+                <label class="field-label" for="auth-pin-input">请输入服务端设置的访问口令</label>
+                <input
+                  id="auth-pin-input"
+                  class="input"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                  placeholder="输入访问口令"
+                  value="${esc(state.authPin)}"
+                  ${state.authSubmitting ? 'disabled' : ''}
+                />
+                ${state.authError ? `<div class="field-error">${esc(state.authError)}</div>` : ''}
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-primary" style="width:100%" ${state.authSubmitting ? 'disabled' : ''}>
+                ${state.authSubmitting ? svgIcon('loader', 14, 'spin') : ''}
+                <span>${state.authSubmitting ? '验证中…' : '解锁访问'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    const input = document.getElementById('auth-pin-input');
+    if (input) {
+      input.focus();
+      input.addEventListener('input', e => {
+        state.authPin = e.target.value;
+        if (state.authError) {
+          state.authError = '';
+          const errEl = root.querySelector('.field-error');
+          if (errEl) errEl.remove();
+        }
+      });
+    }
+    const form = document.getElementById('auth-login-form');
+    if (form) form.addEventListener('submit', handleAuthSubmit);
+  }
+
+  function render() {
+    const app = document.getElementById('app');
+    if (state.route.view === 'dashboard') {
+      app.innerHTML = renderDashboard();
+    } else if (state.route.view === 'detail') {
+      app.innerHTML = renderDetail();
+      const searchEl = document.getElementById('chapter-search');
+      if (searchEl) {
+        searchEl.addEventListener('input', e => {
+          state.searchQuery = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const nextEl = document.getElementById('chapter-search');
+          if (nextEl) {
+            nextEl.focus();
+            if (typeof pos === 'number') nextEl.setSelectionRange(pos, pos);
+          }
+        });
+      }
+    } else if (state.route.view === 'reader') {
+      app.innerHTML = renderReader();
+      bindReaderImages();
+    }
+    renderModal();
+    renderDrawer();
+    renderAuthGate();
+  }
+
+  /* ==========================================================================
+     Reader Scroll, Page Tracking & Image Retry
+     ========================================================================== */
+  function bindReaderImages() {
+    document.querySelectorAll('.reader-page img').forEach(img => {
+      const parent = img.closest('.reader-page');
+      if (img.complete && img.naturalWidth > 0) {
+        parent.classList.add('is-loaded');
+      } else {
+        img.addEventListener('load', () => parent.classList.add('is-loaded'), { once: true });
+        img.addEventListener('error', () => {
+          const src = img.getAttribute('src');
+          const idx = parent.dataset.pageIndex;
+          parent.innerHTML = `
+            <div class="reader-page-error">
+              <span>第 ${esc(idx)} 页图片加载失败</span>
+              <button type="button" class="reader-footer-btn" style="height:30px" data-retry-src="${esc(src)}">重新加载</button>
+            </div>
+          `;
+          parent.querySelector('[data-retry-src]').addEventListener('click', () => {
+            parent.innerHTML = `<img src="${esc(src)}?t=${Date.now()}" alt="第 ${esc(idx)} 页" />`;
+            bindReaderImages();
+          });
+        }, { once: true });
+      }
+    });
+  }
+
+  function onReaderScroll() {
+    if (state.route.view !== 'reader') return;
+    const y = window.scrollY || 0;
+    const delta = y - lastScrollY;
+    const bar = document.getElementById('reader-bar');
+    if (bar && !state.readerPickerOpen && !state.openMenuId) {
+      if (y < 64) {
+        state.readerBarVisible = true;
+        bar.classList.remove('is-hidden');
+      } else if (delta > 14 && state.readerBarVisible) {
+        state.readerBarVisible = false;
+        bar.classList.add('is-hidden');
+      } else if (delta < -14 && !state.readerBarVisible) {
+        state.readerBarVisible = true;
+        bar.classList.remove('is-hidden');
+      }
+    }
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.min(100, Math.max(0, (y / maxScroll) * 100));
+    const fill = document.getElementById('reader-progress-fill');
+    if (fill) fill.style.width = `${pct.toFixed(1)}%`;
+
+    const fab = document.getElementById('reader-top-fab');
+    const shouldShowFab = y > 600;
+    if (fab && shouldShowFab !== state.readerShowTopFab) {
+      state.readerShowTopFab = shouldShowFab;
+      fab.classList.toggle('is-visible', shouldShowFab);
+    }
+    lastScrollY = y;
+  }
+
+  function onReaderStageClick(e) {
+    if (e.target.closest('a, button, select, input, .reader-footer, .reader-translate-box')) return;
+    const bar = document.getElementById('reader-bar');
+    if (bar) {
+      state.readerBarVisible = !state.readerBarVisible;
+      bar.classList.toggle('is-hidden', !state.readerBarVisible);
+    }
+  }
+
+  function setupReaderListeners() {
+    cleanupReaderListeners();
+    lastScrollY = window.scrollY || 0;
+    window.addEventListener('scroll', onReaderScroll, { passive: true });
+    const stage = document.getElementById('reader-stage');
+    if (stage) stage.addEventListener('click', onReaderStageClick);
+
+    const pages = document.querySelectorAll('.reader-page');
+    if ('IntersectionObserver' in window && pages.length > 0) {
+      readerObserver = new IntersectionObserver(entries => {
+        let best = null;
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            if (!best || entry.intersectionRatio > best.intersectionRatio) best = entry;
+          }
+        }
+        if (best) {
+          const idx = Number(best.target.dataset.pageIndex || 1);
+          if (idx !== state.readerCurrentPage) {
+            state.readerCurrentPage = idx;
+            const counter = document.getElementById('reader-page-counter');
+            if (counter) counter.textContent = `${idx} / ${pages.length}`;
+          }
+        }
+      }, { threshold: [0.1, 0.35, 0.6] });
+      pages.forEach(p => readerObserver.observe(p));
+    }
+  }
+
+  function cleanupReaderListeners() {
+    window.removeEventListener('scroll', onReaderScroll);
+    const stage = document.getElementById('reader-stage');
+    if (stage) stage.removeEventListener('click', onReaderStageClick);
+    if (readerObserver) {
+      readerObserver.disconnect();
+      readerObserver = null;
+    }
+  }
+
+  /* ==========================================================================
+     Global Event Delegation & Keyboard Shortcuts
+     ========================================================================== */
+  document.addEventListener('click', e => {
+    const target = e.target.closest('[data-action]');
+    if (!target) {
+      let dirty = false;
+      if (state.openMenuId && !e.target.closest('.menu-anchor')) {
+        state.openMenuId = '';
+        dirty = true;
+      }
+      if (state.readerPickerOpen && !e.target.closest('.reader-picker-wrap')) {
+        state.readerPickerOpen = false;
+        dirty = true;
+      }
+      if (dirty) render();
+      return;
+    }
+
+    const action = target.dataset.action;
+    if (action === 'toggle-theme') {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      STORAGE.setTheme(state.theme);
+      render();
+    } else if (action === 'open-add-modal') {
+      state.showAddModal = true;
+      state.addError = '';
+      renderModal();
+    } else if (action === 'close-add-modal' || (action === 'close-modal-backdrop' && e.target === target)) {
+      if (!state.addingManga) {
+        state.showAddModal = false;
+        renderModal();
+      }
+    } else if (action === 'open-drawer') {
+      state.showDrawer = true;
+      renderDrawer();
+      api('/api/health').then(h => { state.health = h; renderDrawer(); }).catch(() => {});
+      api('/api/jobs').then(r => { state.jobs = r.jobs || []; renderDrawer(); }).catch(() => {});
+    } else if (action === 'recheck-health') {
+      api('/api/health').then(h => {
+        state.health = h;
+        render();
+        showToast(h.service?.ok ? 'image-hanhua 服务已连接' : '服务仍未连接', { type: h.service?.ok ? 'success' : 'warning' });
+      }).catch(() => {});
+    } else if (action === 'copy-text') {
+      const txt = target.dataset.text || '';
+      const done = () => showToast(`已复制：${txt}`, { type: 'success' });
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          done();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      }
+    } else if (action === 'close-drawer' || (action === 'close-drawer-backdrop' && e.target === target)) {
+      state.showDrawer = false;
+      renderDrawer();
+    } else if (action === 'toggle-menu') {
+      const id = target.dataset.menuId;
+      state.readerPickerOpen = false;
+      state.openMenuId = state.openMenuId === id ? '' : id;
+      render();
+    } else if (action === 'toggle-reader-picker') {
+      state.openMenuId = '';
+      state.readerPickerOpen = !state.readerPickerOpen;
+      render();
+    } else if (action === 'check-all') {
+      handleCheckUpdates(null);
+    } else if (action === 'check-single') {
+      state.openMenuId = '';
+      handleCheckUpdates(target.dataset.slug);
+    } else if (action === 'remove-manga') {
+      handleRemoveManga(target.dataset.slug, target.dataset.title);
+    } else if (action === 'reload-dashboard') {
+      loadDashboard();
+    } else if (action === 'reload-detail') {
+      loadDetail(state.route.slug, false);
+    } else if (action === 'refresh-detail') {
+      loadDetail(state.route.slug, true);
+    } else if (action === 'retry-failed') {
+      handleRetryFailed(target.dataset.slug);
+    } else if (action === 'translate-all') {
+      handleTranslateAll(target.dataset.slug, {
+        scope: target.dataset.scope || 'pending',
+        limit: Number(target.dataset.limit || 0),
+        order: target.dataset.order || 'newest',
+      });
+    } else if (action === 'cancel-queued') {
+      handleCancelQueued(target.dataset.slug || '', target.dataset.jobId || '');
+    } else if (action === 'set-tab') {
+      state.filterTab = target.dataset.tab;
+      render();
+    } else if (action === 'toggle-sort') {
+      state.sortDesc = !state.sortDesc;
+      render();
+    } else if (action === 'translate-ch') {
+      handleTranslateChapter(target.dataset.slug, target.dataset.key, target.dataset.force === '1');
+    } else if (action === 'reader-nav') {
+      const nextKey = target.dataset.key;
+      state.readerPickerOpen = false;
+      if (nextKey) navigate(`#/read/${encodeURIComponent(state.route.slug)}/${encodeURIComponent(nextKey)}`);
+    } else if (action === 'toggle-reader-orig') {
+      toggleReaderOrig();
+    } else if (action === 'cycle-reader-width') {
+      const order = ['640', '760', '920', '100%'];
+      const idx = order.indexOf(state.readerPrefs.width);
+      state.readerPrefs = STORAGE.setReaderPrefs({ width: order[(idx + 1) % order.length] });
+      render();
+      setupReaderListeners();
+    } else if (action === 'toggle-reader-gap') {
+      state.readerPrefs = STORAGE.setReaderPrefs({ gap: !state.readerPrefs.gap });
+      render();
+      setupReaderListeners();
+    } else if (action === 'scroll-top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (state.showAddModal && !state.addingManga) {
+        state.showAddModal = false;
+        renderModal();
+        return;
+      }
+      if (state.showDrawer) {
+        state.showDrawer = false;
+        renderDrawer();
+        return;
+      }
+      if (state.openMenuId || state.readerPickerOpen) {
+        state.openMenuId = '';
+        state.readerPickerOpen = false;
+        render();
+        return;
+      }
+      if (state.route.view === 'reader') {
+        navigate(`#/manga/${encodeURIComponent(state.route.slug)}`);
+      }
+      return;
+    }
+
+    if (e.target.closest('input, textarea, select')) return;
+
+    if (state.route.view === 'reader' && state.readerData) {
+      if ((e.key === 'ArrowLeft' || e.key === '[') && state.readerData.prev) {
+        navigate(`#/read/${encodeURIComponent(state.route.slug)}/${encodeURIComponent(state.readerData.prev.key)}`);
+      } else if ((e.key === 'ArrowRight' || e.key === ']') && state.readerData.next) {
+        navigate(`#/read/${encodeURIComponent(state.route.slug)}/${encodeURIComponent(state.readerData.next.key)}`);
+      } else if (e.key.toLowerCase() === 'f') {
+        const bar = document.getElementById('reader-bar');
+        if (bar) {
+          state.readerBarVisible = !state.readerBarVisible;
+          bar.classList.toggle('is-hidden', !state.readerBarVisible);
+        }
+      } else if (e.key.toLowerCase() === 'o' && state.readerData.hasOrig) {
+        toggleReaderOrig();
+      }
+    }
+  });
+
+  function toggleReaderOrig() {
+    if (!state.readerData?.hasOrig) return;
+    state.readerShowOrig = !state.readerShowOrig;
+    // 原地切换图片地址，保持当前阅读滚动位置不跳动
+    document.querySelectorAll('.reader-page').forEach(el => {
+      const img = el.querySelector('img');
+      if (!img) return;
+      const targetUrl = (state.readerShowOrig && el.dataset.origUrl) ? el.dataset.origUrl : el.dataset.transUrl;
+      if (targetUrl && img.getAttribute('src') !== targetUrl) {
+        img.setAttribute('src', targetUrl);
+      }
+    });
+    const btn = document.getElementById('reader-orig-btn');
+    if (btn) {
+      btn.style.borderColor = state.readerShowOrig ? 'var(--primary)' : '';
+      btn.style.color = state.readerShowOrig ? 'var(--reader-fg)' : '';
+      const span = btn.querySelector('span');
+      if (span) span.textContent = state.readerShowOrig ? '原图' : '译文';
+    }
+    showToast(state.readerShowOrig ? '已切换为原图' : '已切换为中文译文', { type: 'info', duration: 1600 });
+  }
+
+  window.addEventListener('hashchange', handleRouteChange);
+  handleRouteChange();
+})();
+</script>
+</body>
+</html>
