@@ -181,6 +181,10 @@ draw_translations()  气泡内像素级精准擦除（封闭气泡 3px 内缩 + 
 | `/api/chapters/<slug>/<key>` | POST | 触发异步翻译/重翻（支持 `force`） |
 | `/api/jobs` / `/api/jobs/<id>` | GET | 翻译任务队列与实时进度 |
 | `/api/jobs/cancel` | POST | 取消排队中的任务（按 `slug`、`jobId` 或全部，不打断正在翻译的当前话） |
+| `/api/storage` | GET | 统计 `output/` 译文与 `.orig/` 原图磁盘占用及压缩配置 |
+| `/api/settings` | POST | 保存 `keepOriginal`、`outputFormat`（`webp`/`jpeg`）、`outputQuality` 配置 |
+| `/api/storage/clear-orig` | POST | 一键清理全部或指定漫画的 `.orig/` 原图缓存 |
+| `/api/storage/delete-chapters` | POST | 删除指定章节的本地图片与原图缓存并重置为待翻译状态 |
 | `/api/cover/<slug>` | GET | 封面图（本地缓存或优先取 `page-02` 避开原站首页横幅水印） |
 | `/view/<slug>/<chapter>/<file>` | GET | 译文静态图片服务（严格校验 `is_relative_to(OUTPUT_ROOT)`） |
 | `/view-orig/<slug>/<chapter>/<file>` | GET | 原图静态图片服务（用于阅读器译文/原图即时对照） |

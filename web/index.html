@@ -1619,6 +1619,15 @@ button:disabled {
     return s;
   }
 
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return '0 B';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+
   /* ==========================================================================
      Local Storage Helpers (Theme, Read History, Reader Preferences)
      ========================================================================== */
@@ -1769,6 +1778,10 @@ button:disabled {
     authPin: '',
     authError: '',
     authSubmitting: false,
+
+    storage: null,
+    storageSettings: null,
+    clearingOrig: false,
   };
 
   let pollTimer = null;
@@ -2196,6 +2209,87 @@ button:disabled {
     }
   }
 
+  async function loadStorageInfo() {
+    try {
+      const res = await api('/api/storage');
+      state.storage = res.storage || null;
+      state.storageSettings = res.settings || null;
+      renderDrawer();
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleUpdateSetting(patch) {
+    try {
+      const res = await api('/api/settings', {
+        method: 'POST',
+        body: JSON.stringify(patch),
+      });
+      state.storageSettings = res.settings || state.storageSettings;
+      state.storage = res.storage || state.storage;
+      renderDrawer();
+      if ('keepOriginal' in patch) {
+        showToast(patch.keepOriginal ? '新翻译将保留原图缓存（支持原图对照）' : '新翻译将不再保存原图缓存（节省约一半空间）', { type: 'success' });
+      } else if ('outputFormat' in patch) {
+        showToast(patch.outputFormat === 'webp' ? '已切换为 WebP 压缩（省约 35% 空间）' : '已切换为 JPEG 格式', { type: 'success' });
+      }
+    } catch (err) {
+      showToast(`保存设置失败：${err.message}`, { type: 'error' });
+    }
+  }
+
+  async function handleClearOrig(slug = '') {
+    if (state.clearingOrig) return;
+    state.clearingOrig = true;
+    renderDrawer();
+    try {
+      const res = await api('/api/storage/clear-orig', {
+        method: 'POST',
+        body: JSON.stringify(slug ? { slug } : {}),
+      });
+      state.storage = res.storage || state.storage;
+      if (res.deletedFiles > 0) {
+        showToast(`已清理原图缓存，释放 ${formatBytes(res.deletedBytes)}`, { type: 'success' });
+      } else {
+        showToast('当前没有可清理的原图缓存', { type: 'info' });
+      }
+    } catch (err) {
+      showToast(`清理失败：${err.message}`, { type: 'error' });
+    } finally {
+      state.clearingOrig = false;
+      renderDrawer();
+    }
+  }
+
+  async function handleDeleteChapters(slug, keys, label = '') {
+    state.openMenuId = '';
+    if (!keys || keys.length === 0) {
+      showToast('没有可清理的本地章节图片', { type: 'info' });
+      return;
+    }
+    try {
+      const res = await api('/api/storage/delete-chapters', {
+        method: 'POST',
+        body: JSON.stringify({ slug, keys }),
+      });
+      state.storage = res.storage || state.storage;
+      if (res.deletedChapters > 0) {
+        const desc = label || `${res.deletedChapters} 话`;
+        showToast(`已清理 ${desc} 本地图片，释放 ${formatBytes(res.deletedBytes)}`, { type: 'success' });
+        if (state.route.view === 'detail' && state.route.slug === slug) {
+          await loadDetail(slug, false, true);
+        } else if (state.route.view === 'dashboard') {
+          await loadDashboard(true);
+        }
+      } else {
+        showToast('未清理任何章节（可能正在翻译中）', { type: 'info' });
+      }
+    } catch (err) {
+      showToast(`清理章节图片失败：${err.message}`, { type: 'error' });
+    }
+  }
+
   /* ==========================================================================
      Status Helpers (Unified Terminology: 已翻译 / 待翻译 / 翻译中 / 排队中 / 失败)
      ========================================================================== */
@@ -2512,6 +2606,7 @@ button:disabled {
     const batchMenuId = `batch-${m.slug}`;
     const untranslatedCount = (counts.pending || 0) + (counts.failed || 0);
     const queuedForManga = state.jobs.filter(j => j.slug === m.slug && j.state === 'queued').length;
+    const readDoneKeys = allChapters.filter(c => c.status === 'done' && STORAGE.isRead(m.slug, c.key)).map(c => c.key);
     const coverHtml = m.coverUrl
       ? `<img src="${esc(m.coverUrl)}" alt="${esc(m.title)}" onerror="this.style.display='none';" />`
       : svgIcon('bookOpen', 24);
@@ -2590,6 +2685,11 @@ button:disabled {
                     <a class="dropdown-item" role="menuitem" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">
                       ${svgIcon('external', 14)}<span>打开原站</span>
                     </a>
+                    ${readDoneKeys.length > 0 ? `
+                      <button type="button" class="dropdown-item" role="menuitem" data-action="delete-read-chapters" data-slug="${esc(m.slug)}">
+                        ${svgIcon('trash', 14)}<span>清理已读图片 (${readDoneKeys.length} 话)</span>
+                      </button>
+                    ` : ''}
                     <div class="dropdown-sep"></div>
                     <button type="button" class="dropdown-item is-danger" role="menuitem" data-action="remove-manga" data-slug="${esc(m.slug)}" data-title="${esc(m.title)}">
                       ${svgIcon('trash', 14)}<span>移除追踪</span>
@@ -2677,6 +2777,10 @@ button:disabled {
                         <a class="dropdown-item" role="menuitem" href="${esc(ch.url)}" target="_blank" rel="noopener noreferrer">
                           ${svgIcon('external', 14)}<span>打开原站本话</span>
                         </a>
+                        <div class="dropdown-sep"></div>
+                        <button type="button" class="dropdown-item is-danger" role="menuitem" data-action="delete-chapter-files" data-slug="${esc(m.slug)}" data-key="${esc(ch.key)}" data-name="${esc(ch.name)}">
+                          ${svgIcon('trash', 14)}<span>删除本地图片</span>
+                        </button>
                       </div>
                     ` : ''}
                   </div>
@@ -2987,6 +3091,8 @@ button:disabled {
     const remoteUrls = lan.remoteUrls || [];
     const pinEnabled = Boolean(h?.auth?.pinEnabled);
     const totalQueued = jobs.filter(j => j.state === 'queued').length;
+    const st = state.storage;
+    const stSet = state.storageSettings;
 
     root.innerHTML = `
       <div class="drawer-backdrop" data-action="close-drawer-backdrop">
@@ -3054,6 +3160,49 @@ button:disabled {
                 ${pinEnabled ? `
                   <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--success)">
                     ${svgIcon('lock', 12)}<span>远程访问口令保护已开启（本机免密）</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div>
+              <h3 class="drawer-section-title">本地存储与压缩</h3>
+              <div class="service-box">
+                ${st ? `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                    <span style="font-weight:500">已占空间</span>
+                    <span class="tabular" style="font-weight:600">${esc(formatBytes(st.totalBytes))}</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--fg-muted)" class="tabular">
+                    译文 ${esc(formatBytes(st.translatedBytes))}（${st.translatedFiles} 张）· 原图缓存 ${esc(formatBytes(st.origBytes))}（${st.origChapters} 话）
+                  </div>
+                ` : `
+                  <div style="font-size:12px;color:var(--fg-muted)">正在统计本地存储…</div>
+                `}
+                ${stSet ? `
+                  <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;display:flex;flex-direction:column;gap:8px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                      <span style="font-size:12px;color:var(--fg-muted)">新翻译保留原图（支持原图对照）</span>
+                      <button type="button" class="btn btn-outline btn-sm" data-action="toggle-keep-orig">
+                        <span class="dot ${stSet.keepOriginal ? 'dot-success' : 'dot-muted'}"></span>
+                        <span>${stSet.keepOriginal ? '已开启' : '已关闭'}</span>
+                      </button>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                      <span style="font-size:12px;color:var(--fg-muted)">译文保存格式（画质 ${stSet.outputQuality}）</span>
+                      <div class="tabs" style="padding:1px">
+                        <button type="button" class="tab-btn ${stSet.outputFormat === 'webp' ? 'is-active' : ''}" style="height:24px;padding:0 8px" data-action="set-output-format" data-format="webp">WebP</button>
+                        <button type="button" class="tab-btn ${stSet.outputFormat === 'jpeg' ? 'is-active' : ''}" style="height:24px;padding:0 8px" data-action="set-output-format" data-format="jpeg">JPEG</button>
+                      </div>
+                    </div>
+                  </div>
+                ` : ''}
+                ${st && st.origBytes > 0 ? `
+                  <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px">
+                    <button type="button" class="btn btn-outline btn-sm" style="width:100%" data-action="clear-orig" ${state.clearingOrig ? 'disabled' : ''}>
+                      ${svgIcon(state.clearingOrig ? 'loader' : 'trash', 13, state.clearingOrig ? 'spin' : '')}
+                      <span>${state.clearingOrig ? '清理中…' : `清理全部原图缓存（释放 ${formatBytes(st.origBytes)}）`}</span>
+                    </button>
                   </div>
                 ` : ''}
               </div>
@@ -3328,6 +3477,7 @@ button:disabled {
       renderDrawer();
       api('/api/health').then(h => { state.health = h; renderDrawer(); }).catch(() => {});
       api('/api/jobs').then(r => { state.jobs = r.jobs || []; renderDrawer(); }).catch(() => {});
+      loadStorageInfo();
     } else if (action === 'recheck-health') {
       api('/api/health').then(h => {
         state.health = h;
@@ -3391,6 +3541,22 @@ button:disabled {
       });
     } else if (action === 'cancel-queued') {
       handleCancelQueued(target.dataset.slug || '', target.dataset.jobId || '');
+    } else if (action === 'toggle-keep-orig') {
+      const cur = state.storageSettings ? Boolean(state.storageSettings.keepOriginal) : true;
+      handleUpdateSetting({ keepOriginal: !cur });
+    } else if (action === 'set-output-format') {
+      const fmt = target.dataset.format;
+      if (fmt === 'webp' || fmt === 'jpeg') handleUpdateSetting({ outputFormat: fmt });
+    } else if (action === 'clear-orig') {
+      handleClearOrig(target.dataset.slug || '');
+    } else if (action === 'delete-chapter-files') {
+      handleDeleteChapters(target.dataset.slug, [target.dataset.key], target.dataset.name || target.dataset.key);
+    } else if (action === 'delete-read-chapters') {
+      const slug = target.dataset.slug;
+      const readKeys = state.detailChapters
+        .filter(c => c.status === 'done' && STORAGE.isRead(slug, c.key))
+        .map(c => c.key);
+      handleDeleteChapters(slug, readKeys, `已读 ${readKeys.length} 话`);
     } else if (action === 'set-tab') {
       state.filterTab = target.dataset.tab;
       render();

@@ -19,6 +19,7 @@ import os
 import queue
 import re
 import secrets
+import shutil
 import socket
 import subprocess
 import threading
@@ -518,6 +519,72 @@ def get_tracked_manga_summaries(cfg: dict, state: dict) -> list[dict]:
     return summaries
 
 
+def _dir_size_and_files(path: Path) -> tuple[int, int]:
+    total_bytes = 0
+    total_files = 0
+    if not path.is_dir():
+        return 0, 0
+    for root, _, files in os.walk(path):
+        for fname in files:
+            fpath = Path(root) / fname
+            try:
+                total_bytes += fpath.stat().st_size
+                total_files += 1
+            except OSError:
+                pass
+    return total_bytes, total_files
+
+
+def compute_storage_stats() -> dict:
+    """统计 output/ 下译文图片与 .orig 原图缓存的磁盘占用。"""
+    translated_bytes = 0
+    translated_files = 0
+    orig_bytes = 0
+    orig_files = 0
+    orig_chapters = 0
+
+    if OUTPUT_ROOT.is_dir():
+        for manga_dir in OUTPUT_ROOT.iterdir():
+            if not manga_dir.is_dir() or manga_dir.name.startswith("."):
+                continue
+            for sub in manga_dir.iterdir():
+                if sub.name == ".orig" and sub.is_dir():
+                    b, f = _dir_size_and_files(sub)
+                    orig_bytes += b
+                    orig_files += f
+                    orig_chapters += sum(1 for ch in sub.iterdir() if ch.is_dir())
+                elif sub.is_dir() and not sub.name.startswith("."):
+                    b, f = _dir_size_and_files(sub)
+                    translated_bytes += b
+                    translated_files += f
+
+    return {
+        "translatedBytes": translated_bytes,
+        "translatedFiles": translated_files,
+        "origBytes": orig_bytes,
+        "origFiles": orig_files,
+        "origChapters": orig_chapters,
+        "totalBytes": translated_bytes + orig_bytes,
+    }
+
+
+def build_storage_settings(cfg: dict) -> dict:
+    fmt = str(cfg.get("outputFormat") or "webp").strip().lower()
+    if fmt == "jpg":
+        fmt = "jpeg"
+    if fmt not in ("webp", "jpeg"):
+        fmt = "webp"
+    try:
+        quality = max(60, min(95, int(cfg.get("outputQuality", 84))))
+    except (TypeError, ValueError):
+        quality = 84
+    return {
+        "keepOriginal": bool(cfg.get("keepOriginal", True)),
+        "outputFormat": fmt,
+        "outputQuality": quality,
+    }
+
+
 def build_health_payload(cfg: dict, state: dict) -> dict:
     tracked_slugs = {tool.manga_slug(u) for u in tool.get_manga_urls(cfg)}
     failed_chapters = 0
@@ -660,6 +727,14 @@ class Manga18Handler(BaseHTTPRequestHandler):
             self._send_json(build_health_payload(cfg, state))
             return
 
+        if path == "/api/storage":
+            cfg = tool.load_config()
+            self._send_json({
+                "storage": compute_storage_stats(),
+                "settings": build_storage_settings(cfg),
+            })
+            return
+
         if path == "/api/manga":
             cfg = tool.load_config()
             state = tool.load_state(cfg)
@@ -739,6 +814,18 @@ class Manga18Handler(BaseHTTPRequestHandler):
 
         if path == "/api/jobs/cancel":
             self._handle_cancel_jobs(body)
+            return
+
+        if path == "/api/settings":
+            self._handle_update_settings(body)
+            return
+
+        if path == "/api/storage/clear-orig":
+            self._handle_clear_orig(body)
+            return
+
+        if path == "/api/storage/delete-chapters":
+            self._handle_delete_chapters(body)
             return
 
         if path == "/api/manga":
@@ -835,13 +922,17 @@ class Manga18Handler(BaseHTTPRequestHandler):
             ch_dir = (OUTPUT_ROOT / slug / chapter["outputFolder"]).resolve()
             orig_dir = (OUTPUT_ROOT / slug / ".orig" / chapter["outputFolder"]).resolve()
             if ch_dir.is_relative_to(OUTPUT_ROOT) and ch_dir.is_dir():
+                orig_by_stem: dict[str, str] = {}
+                if orig_dir.is_relative_to(OUTPUT_ROOT) and orig_dir.is_dir():
+                    for ofname in tool.discover_local_pages(orig_dir):
+                        orig_by_stem[Path(ofname).stem] = ofname
                 for i, fname in enumerate(tool.discover_local_pages(ch_dir), 1):
-                    orig_path = orig_dir / fname
+                    matched_orig = orig_by_stem.get(Path(fname).stem, "")
                     orig_url = ""
-                    if orig_path.is_relative_to(OUTPUT_ROOT) and orig_path.is_file():
+                    if matched_orig:
                         has_orig = True
                         orig_url = "/view-orig/" + "/".join(
-                            urllib.parse.quote(part) for part in (slug, chapter["outputFolder"], fname)
+                            urllib.parse.quote(part) for part in (slug, chapter["outputFolder"], matched_orig)
                         )
                     pages.append({
                         "index": i,
@@ -1148,6 +1239,126 @@ class Manga18Handler(BaseHTTPRequestHandler):
             "cancelled": cancelled,
             "activeJobs": JOBS.active_count(),
             "queuedJobs": JOBS.queued_count(),
+        })
+
+    def _handle_update_settings(self, body: dict) -> None:
+        cfg = tool.load_config()
+        if "keepOriginal" in body:
+            cfg["keepOriginal"] = bool(body["keepOriginal"])
+        if "outputFormat" in body:
+            fmt = str(body["outputFormat"] or "").strip().lower()
+            if fmt == "jpg":
+                fmt = "jpeg"
+            if fmt not in ("webp", "jpeg"):
+                self._send_json({"error": "outputFormat 仅支持 webp 或 jpeg"}, HTTPStatus.BAD_REQUEST)
+                return
+            cfg["outputFormat"] = fmt
+        if "outputQuality" in body:
+            try:
+                q = int(body["outputQuality"])
+            except (TypeError, ValueError):
+                self._send_json({"error": "outputQuality 必须是整数"}, HTTPStatus.BAD_REQUEST)
+                return
+            cfg["outputQuality"] = max(60, min(95, q))
+        tool.save_config(cfg)
+        self._send_json({
+            "settings": build_storage_settings(cfg),
+            "storage": compute_storage_stats(),
+        })
+
+    def _handle_clear_orig(self, body: dict) -> None:
+        slug = (body.get("slug") or "").strip()
+        deleted_bytes = 0
+        deleted_files = 0
+        targets: list[Path] = []
+        if slug:
+            if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}", slug):
+                self._send_json({"error": "非法 slug"}, HTTPStatus.BAD_REQUEST)
+                return
+            targets.append((OUTPUT_ROOT / slug / ".orig").resolve())
+        elif OUTPUT_ROOT.is_dir():
+            for manga_dir in OUTPUT_ROOT.iterdir():
+                if manga_dir.is_dir() and not manga_dir.name.startswith("."):
+                    cand = (manga_dir / ".orig").resolve()
+                    if cand.is_dir():
+                        targets.append(cand)
+
+        for target in targets:
+            if not target.is_relative_to(OUTPUT_ROOT) or target.name != ".orig" or not target.is_dir():
+                continue
+            b, f = _dir_size_and_files(target)
+            shutil.rmtree(target, ignore_errors=True)
+            deleted_bytes += b
+            deleted_files += f
+
+        self._send_json({
+            "deletedBytes": deleted_bytes,
+            "deletedFiles": deleted_files,
+            "storage": compute_storage_stats(),
+        })
+
+    def _handle_delete_chapters(self, body: dict) -> None:
+        slug = (body.get("slug") or "").strip()
+        keys = body.get("keys")
+        if not slug or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}", slug):
+            self._send_json({"error": "非法漫画标识"}, HTTPStatus.BAD_REQUEST)
+            return
+        if not isinstance(keys, list) or not keys:
+            self._send_json({"error": "请指定要清理的章节列表"}, HTTPStatus.BAD_REQUEST)
+            return
+
+        cfg = tool.load_config()
+        state = tool.load_state(cfg)
+        entry = state.get("manga", {}).get(slug)
+        if not entry:
+            self._send_json({"error": f"未找到漫画 {slug}"}, HTTPStatus.NOT_FOUND)
+            return
+
+        active = JOBS.active_map()
+        chapters_by_key = {c["key"]: c for c in build_chapters_list(slug, entry)}
+        deleted_chapters = 0
+        deleted_bytes = 0
+        skipped_active = 0
+
+        with tool.STATE_LOCK:
+            local_chapters = entry.setdefault("chapters", {})
+            for raw_key in keys:
+                ch_key = str(raw_key or "").strip()
+                if not ch_key:
+                    continue
+                if (slug, ch_key) in active:
+                    skipped_active += 1
+                    continue
+                ch_info = chapters_by_key.get(ch_key)
+                rec = local_chapters.get(ch_key)
+                ch_name = (ch_info or {}).get("name") or (rec or {}).get("name") or ch_key
+                out_dir = _resolve_output_dir(slug, ch_name, rec)
+                orig_dir = tool.chapter_orig_dir(slug, ch_name).resolve()
+                removed_any = False
+
+                if out_dir and out_dir.is_relative_to(OUTPUT_ROOT) and out_dir.is_dir():
+                    b, _ = _dir_size_and_files(out_dir)
+                    shutil.rmtree(out_dir, ignore_errors=True)
+                    deleted_bytes += b
+                    removed_any = True
+                if orig_dir.is_relative_to(OUTPUT_ROOT) and orig_dir.is_dir():
+                    b, _ = _dir_size_and_files(orig_dir)
+                    shutil.rmtree(orig_dir, ignore_errors=True)
+                    deleted_bytes += b
+                    removed_any = True
+                if ch_key in local_chapters:
+                    local_chapters.pop(ch_key, None)
+                    removed_any = True
+                if removed_any:
+                    deleted_chapters += 1
+
+            tool.save_state(state)
+
+        self._send_json({
+            "deletedChapters": deleted_chapters,
+            "deletedBytes": deleted_bytes,
+            "skippedActive": skipped_active,
+            "storage": compute_storage_stats(),
         })
 
 

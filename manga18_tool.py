@@ -53,6 +53,10 @@ DEFAULT_CONFIG = {
     "service": "http://127.0.0.1:17863",
     "pairingToken": "",
     "lanAccess": True,
+    "webPin": "",
+    "keepOriginal": True,
+    "outputFormat": "webp",
+    "outputQuality": 84,
     "sliceHeight": 1000,
     "sliceOverlap": 140,
     "maxPagesPerChapter": 80,
@@ -1354,7 +1358,7 @@ def chapter_orig_dir(slug: str, name: str) -> Path:
     return OUTPUT_ROOT / slug / ".orig" / safe
 
 
-def process_page(cfg: dict, index: int, url: str, orig_dir: Path | None = None) -> PageResult:
+def process_page(cfg: dict, index: int, url: str, orig_dir: Path | None = None, save_orig: bool = True) -> PageResult:
     result = PageResult(index=index, url=url)
     raw = None
     orig_file = (orig_dir / f"page-{index:02d}.jpg") if orig_dir is not None else None
@@ -1369,7 +1373,7 @@ def process_page(cfg: dict, index: int, url: str, orig_dir: Path | None = None) 
         except (urllib.error.URLError, OSError) as exc:
             result.error = f"下载失败：{exc}"
             return result
-        if orig_file is not None:
+        if save_orig and orig_file is not None:
             try:
                 orig_file.parent.mkdir(parents=True, exist_ok=True)
                 orig_file.write_bytes(raw)
@@ -1518,13 +1522,14 @@ def run_chapter(
         })
         return False
     total = len(urls)
+    keep_orig = bool(cfg.get("keepOriginal", True))
     orig_dir = chapter_orig_dir(slug, chapter["name"])
     print(f"  {total} 页，开始逐页 OCR…")
     pages = []
     for index, url in enumerate(urls, 1):
         if progress_cb:
             progress_cb({"phase": "ocr", "current": index, "total": total, "message": f"正在识别第 {index}/{total} 页…"})
-        page = process_page(cfg, index, url, orig_dir=orig_dir)
+        page = process_page(cfg, index, url, orig_dir=orig_dir, save_orig=keep_orig)
         pages.append(page)
         status = f"{len(page.boxes)} 框" if not page.error else page.error
         print(f"  [{index}/{total}] {status}", flush=True)
@@ -1555,14 +1560,41 @@ def run_chapter(
         })
         return False
     out_dir.mkdir(parents=True, exist_ok=True)
+    out_fmt = str(cfg.get("outputFormat") or "webp").strip().lower()
+    if out_fmt not in ("webp", "jpeg", "jpg"):
+        out_fmt = "webp"
+    try:
+        out_quality = max(60, min(95, int(cfg.get("outputQuality", 84))))
+    except (TypeError, ValueError):
+        out_quality = 84
+
     rendered = 0
     for idx, page in enumerate(good, 1):
         if progress_cb:
             progress_cb({"phase": "rendering", "current": idx, "total": len(good), "message": f"正在合成第 {idx}/{len(good)} 页…"})
         try:
             draw_translations(page.image, page.boxes)
-            path = out_dir / f"page-{page.index:02d}.jpg"
-            page.image.save(path, quality=90)
+            stem = f"page-{page.index:02d}"
+            # WebP 规范单边上限 16383px，超大条图自动回退 JPEG
+            use_webp = (
+                out_fmt == "webp"
+                and page.image.width <= 16383
+                and page.image.height <= 16383
+            )
+            if use_webp:
+                path = out_dir / f"{stem}.webp"
+                page.image.save(path, format="WEBP", quality=out_quality, method=4)
+            else:
+                path = out_dir / f"{stem}.jpg"
+                page.image.save(path, format="JPEG", quality=out_quality, optimize=True)
+            # 清理同页旧格式残留（例如从 jpg 切到 webp 重翻时避免重复页）
+            for old_ext in (".jpg", ".jpeg", ".png", ".webp"):
+                old_path = out_dir / f"{stem}{old_ext}"
+                if old_path != path and old_path.is_file():
+                    try:
+                        old_path.unlink()
+                    except OSError:
+                        pass
             rendered += 1
         except OSError as exc:
             print(f"  ! 第 {page.index} 页保存失败：{exc}")
