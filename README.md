@@ -25,8 +25,8 @@
 | `start-web.command` | 一键启动本地网页端并在浏览器打开 |
 | `daily-run.command` | 一键确保翻译服务运行并增量抓取翻译新章节 |
 | `config.example.json` | 配置文件模板（首次使用复制为 `config.json`） |
-| `DESIGN.md` | 前端设计规范与视觉 Token（Zinc + Blue） |
-| `docs/PROJECT.md` | 完整项目进度、架构说明、接口文档与设计决策 |
+| `docs/README.md` | 项目文档总导航（路由表、架构、运行手册、设计规范与进度） |
+| `CLAUDE.md` / `AGENTS.md` | Agent 开发与文档维护规则入口 |
 
 > 注：`config.json`、`state.json`、`output/`、`*.log` 已加入 `.gitignore`，不会提交到仓库。
 
@@ -90,4 +90,4 @@ ngrok http 17864
 
 ## 项目文档
 
-更详细的实现架构、图片汉化迭代记录与 API 文档请见 [docs/PROJECT.md](docs/PROJECT.md)。
+项目背景、运行环境、架构设计、前端规范与当前进度请从 [docs/README.md](docs/README.md) 导航进入。
