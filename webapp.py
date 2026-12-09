@@ -27,6 +27,7 @@ import time
 import urllib.error
 import urllib.parse
 import uuid
+from datetime import datetime, timedelta
 from http import HTTPStatus
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -519,6 +520,112 @@ def get_tracked_manga_summaries(cfg: dict, state: dict) -> list[dict]:
     return summaries
 
 
+_MONTH_MAP = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
+
+
+def parse_chapter_date_iso(raw: str) -> str:
+    """将常见章节日期字符串（如 '06 Dec 2026'、'2026-12-06'、'2 days ago'）解析为 YYYY-MM-DD 便于排序。"""
+    s = (raw or "").strip()
+    if not s:
+        return ""
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
+    if m:
+        return f"{int(m.group(1)):04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+    m = re.match(r"^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})$", s)
+    if m:
+        mm = _MONTH_MAP.get(m.group(2).lower())
+        if mm:
+            return f"{int(m.group(3)):04d}-{mm:02d}-{int(m.group(1)):02d}"
+    m = re.match(r"^([A-Za-z]{3})[A-Za-z]*\s+(\d{1,2}),?\s+(\d{4})$", s)
+    if m:
+        mm = _MONTH_MAP.get(m.group(1).lower())
+        if mm:
+            return f"{int(m.group(3)):04d}-{mm:02d}-{int(m.group(2)):02d}"
+    low = s.lower()
+    now = datetime.now()
+    if "just now" in low or "min" in low or "hour" in low or "today" in low:
+        return now.strftime("%Y-%m-%d")
+    if "yesterday" in low:
+        return (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    m = re.match(r"^(\d+)\s+day", low)
+    if m:
+        return (now - timedelta(days=int(m.group(1)))).strftime("%Y-%m-%d")
+    return ""
+
+
+def build_recent_updates_payload(cfg: dict, state: dict, feed_limit: int = 80) -> dict:
+    """构造「最近更新」页数据：按漫画最新一话列表（byManga）+ 全部漫画近期章节时间流（feed）。"""
+    tracked_slugs = [tool.manga_slug(u) for u in tool.get_manga_urls(cfg)]
+    by_manga: list[dict] = []
+    feed: list[dict] = []
+
+    for slug in tracked_slugs:
+        entry = state.get("manga", {}).get(slug)
+        if not entry:
+            entry = tool.ensure_manga_state(state, f"https://manga18.me/manga/{slug}")
+        chapters = build_chapters_list(slug, entry)
+        summary = build_manga_summary(slug, entry)
+        latest = chapters[0] if chapters else None
+
+        if latest:
+            latest_item = dict(latest)
+            latest_item["dateIso"] = parse_chapter_date_iso(latest.get("date", ""))
+        else:
+            latest_item = None
+
+        by_manga.append({
+            "slug": slug,
+            "title": summary["title"],
+            "coverUrl": summary["coverUrl"],
+            "mangaUrl": summary["url"],
+            "lastChecked": summary["lastChecked"],
+            "counts": summary["counts"],
+            "chapter": latest_item,
+            "latestDateIso": latest_item["dateIso"] if latest_item else parse_chapter_date_iso(summary.get("latestDate", "")),
+        })
+
+        # 每部漫画取最近 5 话汇入全局时间流
+        for ch in chapters[:5]:
+            ch_item = dict(ch)
+            ch_item["dateIso"] = parse_chapter_date_iso(ch.get("date", ""))
+            feed.append({
+                "slug": slug,
+                "title": summary["title"],
+                "coverUrl": summary["coverUrl"],
+                "mangaUrl": summary["url"],
+                "counts": summary["counts"],
+                "chapter": ch_item,
+                "dateIso": ch_item["dateIso"],
+            })
+
+    by_manga.sort(
+        key=lambda item: (
+            item["latestDateIso"] or "0000-00-00",
+            tool.chapter_sort_tuple((item["chapter"] or {}).get("key", "")),
+            item["title"].lower(),
+        ),
+        reverse=True,
+    )
+    feed.sort(
+        key=lambda item: (
+            item["dateIso"] or "0000-00-00",
+            tool.chapter_sort_tuple(item["chapter"]["key"]),
+            item["title"].lower(),
+        ),
+        reverse=True,
+    )
+    cap = max(10, min(200, feed_limit))
+    return {
+        "byManga": by_manga,
+        "feed": feed[:cap],
+        "jobs": JOBS.list_jobs(),
+        "health": build_health_payload(cfg, state),
+    }
+
+
 def _dir_size_and_files(path: Path) -> tuple[int, int]:
     total_bytes = 0
     total_files = 0
@@ -743,6 +850,16 @@ class Manga18Handler(BaseHTTPRequestHandler):
                 "jobs": JOBS.list_jobs(),
                 "health": build_health_payload(cfg, state),
             })
+            return
+
+        if path == "/api/updates":
+            cfg = tool.load_config()
+            state = tool.load_state(cfg)
+            try:
+                limit = int(query.get("limit", ["80"])[0])
+            except ValueError:
+                limit = 80
+            self._send_json(build_recent_updates_payload(cfg, state, feed_limit=limit))
             return
 
         if path == "/api/jobs":

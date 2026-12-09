@@ -170,6 +170,7 @@ draw_translations()  气泡内像素级精准擦除（封闭气泡 3px 内缩 + 
 | `/api/auth/login` / `logout` | POST | 口令登录（签发 `HttpOnly` 会话 Cookie）/ 退出 |
 | `/api/health` | GET | 汇总 `image-hanhua` 服务状态、运行/排队任务、局域网/Tailscale 地址与口令状态 |
 | `/api/manga` | GET | 追踪列表 + 每漫画更新情况、状态与统计 |
+| `/api/updates` | GET | 最近更新数据：各漫最新一话列表（`byManga`）+ 全局近期章节时间流（`feed`，按日期倒序） |
 | `/api/manga` | POST | 添加漫画（严格校验 `manga18.me/manga/<slug>` 并抓详情页验证） |
 | `/api/manga/<slug>` | DELETE | 移除追踪（保留 `output/` 图片） |
 | `/api/manga/restore` | POST | 恢复追踪（配合 Toast 撤销） |

@@ -369,6 +369,136 @@ button:disabled {
   color: var(--primary);
 }
 
+.topbar-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: var(--space-2);
+  flex-shrink: 0;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.nav-link:hover {
+  color: var(--fg);
+  background: var(--muted);
+}
+.nav-link.is-active {
+  color: var(--fg);
+  background: var(--muted);
+}
+
+/* Updates View */
+.update-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.update-group-head:first-child {
+  padding-top: 0;
+}
+
+.update-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--border);
+  transition: background-color var(--dur) var(--ease);
+}
+.update-row:first-child {
+  border-top-left-radius: var(--radius);
+  border-top-right-radius: var(--radius);
+}
+.update-row:last-child {
+  border-bottom: 0;
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+}
+.update-row:hover {
+  background: var(--bg-subtle);
+}
+
+.update-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.update-thumb {
+  width: 38px;
+  height: 54px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--muted);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-subtle);
+}
+.update-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.update-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.update-title-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.update-manga-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  max-width: 100%;
+}
+.update-manga-link:hover {
+  color: var(--primary);
+}
+
+.update-ch-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+.update-ch-link:hover {
+  color: var(--primary);
+}
+
 .breadcrumb-sep {
   color: var(--border-strong);
   user-select: none;
@@ -1464,7 +1594,32 @@ button:disabled {
     padding: 0 var(--space-4);
   }
   .topbar.is-detail .brand,
-  .topbar.is-detail .breadcrumb-sep {
+  .topbar.is-detail .breadcrumb-sep,
+  .topbar.is-detail .topbar-nav {
+    display: none;
+  }
+  .brand-name {
+    display: none;
+  }
+  .topbar-nav {
+    margin-left: 0;
+  }
+  .nav-link {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .update-row {
+    padding: 10px var(--space-3);
+    gap: var(--space-2);
+  }
+  .update-left {
+    gap: 10px;
+  }
+  .update-thumb {
+    width: 34px;
+    height: 48px;
+  }
+  .update-row .status-pill {
     display: none;
   }
   .topbar.is-detail .mobile-back-btn {
@@ -1587,6 +1742,7 @@ button:disabled {
     languages: '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
     lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     stopCircle: '<circle cx="12" cy="12" r="10"/><rect width="6" height="6" x="9" y="9"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   };
 
   function svgIcon(name, size = 15, cls = '') {
@@ -1757,6 +1913,14 @@ button:disabled {
     searchQuery: '',
     sortDesc: true,
 
+    updatesByManga: [],
+    updatesFeed: [],
+    loadingUpdates: false,
+    updatesError: '',
+    updatesMode: 'byManga',
+    updatesStatus: 'all',
+    updatesSearch: '',
+
     readerData: null,
     loadingReader: false,
     readerError: '',
@@ -1793,6 +1957,9 @@ button:disabled {
      ========================================================================== */
   function parseRoute() {
     const hash = (window.location.hash || '#/').replace(/^#/, '');
+    if (hash === '/updates' || hash.startsWith('/updates?')) {
+      return { view: 'updates', slug: '', chapterKey: '' };
+    }
     const readMatch = hash.match(/^\/read\/([^/]+)\/([^/?#]+)/);
     if (readMatch) {
       return { view: 'reader', slug: decodeURIComponent(readMatch[1]), chapterKey: decodeURIComponent(readMatch[2]) };
@@ -1825,6 +1992,10 @@ button:disabled {
       document.title = '书架 · manga18 汉化站';
       render();
       await loadDashboard();
+    } else if (state.route.view === 'updates') {
+      document.title = '最近更新 · manga18 汉化站';
+      render();
+      await loadUpdates();
     } else if (state.route.view === 'detail') {
       state.filterTab = 'all';
       state.searchQuery = '';
@@ -1860,6 +2031,28 @@ button:disabled {
       if (!silent) state.dashboardError = err.message;
     } finally {
       state.loadingDashboard = false;
+      render();
+      ensurePolling();
+    }
+  }
+
+  async function loadUpdates(silent = false) {
+    if (!silent) {
+      state.loadingUpdates = true;
+      state.updatesError = '';
+      render();
+    }
+    try {
+      const data = await api('/api/updates?limit=80');
+      state.updatesByManga = data.byManga || [];
+      state.updatesFeed = data.feed || [];
+      state.jobs = data.jobs || [];
+      state.health = data.health || null;
+      state.updatesError = '';
+    } catch (err) {
+      if (!silent) state.updatesError = err.message;
+    } finally {
+      state.loadingUpdates = false;
       render();
       ensurePolling();
     }
@@ -1976,6 +2169,8 @@ button:disabled {
 
       if (state.route.view === 'dashboard') {
         await loadDashboard(true);
+      } else if (state.route.view === 'updates') {
+        await loadUpdates(true);
       } else if (state.route.view === 'detail' && state.route.slug) {
         await loadDetail(state.route.slug, false, true);
       } else if (state.route.view === 'reader' && state.route.slug && state.route.chapterKey) {
@@ -2017,6 +2212,8 @@ button:disabled {
       }
       if (state.route.view === 'detail' && state.route.slug) {
         await loadDetail(state.route.slug, false, true);
+      } else if (state.route.view === 'updates') {
+        await loadUpdates(true);
       }
     } catch (err) {
       showToast(`检查更新失败：${err.message}`, { type: 'error' });
@@ -2100,6 +2297,8 @@ button:disabled {
         await loadDetail(slug, false, true);
       } else if (state.route.view === 'reader') {
         await loadReader(slug, chapterKey, true);
+      } else if (state.route.view === 'updates') {
+        await loadUpdates(true);
       } else {
         await loadDashboard(true);
       }
@@ -2167,6 +2366,8 @@ button:disabled {
       }
       if (state.route.view === 'detail' && state.route.slug) {
         await loadDetail(state.route.slug, false, true);
+      } else if (state.route.view === 'updates') {
+        await loadUpdates(true);
       } else if (state.route.view === 'dashboard') {
         await loadDashboard(true);
       } else {
@@ -2342,6 +2543,8 @@ button:disabled {
   function renderTopbar() {
     const overall = getOverallHealthStatus();
     const isDetail = state.route.view === 'detail';
+    const isDashboard = state.route.view === 'dashboard';
+    const isUpdates = state.route.view === 'updates';
     const crumbTitle = isDetail ? (state.detailManga?.title || state.route.slug) : '';
     return `
       <header class="topbar ${isDetail ? 'is-detail' : ''}">
@@ -2354,9 +2557,17 @@ button:disabled {
             ` : ''}
             <a href="#/" class="brand">
               <span class="brand-mark">${svgIcon('bookOpen', 16)}</span>
-              <span>manga18 汉化站</span>
+              <span class="brand-name">manga18 汉化站</span>
             </a>
-            ${isDetail ? `<span class="breadcrumb-sep">/</span><span class="breadcrumb-cur truncate">${esc(crumbTitle)}</span>` : ''}
+            ${isDetail
+              ? `<span class="breadcrumb-sep">/</span><span class="breadcrumb-cur truncate">${esc(crumbTitle)}</span>`
+              : `
+                <nav class="topbar-nav" aria-label="主导航">
+                  <a href="#/" class="nav-link ${isDashboard ? 'is-active' : ''}">书架</a>
+                  <a href="#/updates" class="nav-link ${isUpdates ? 'is-active' : ''}">最近更新</a>
+                </nav>
+              `
+            }
           </div>
           <div class="topbar-right">
             <button type="button" class="status-pill is-clickable" data-action="open-drawer" aria-label="查看服务状态与任务队列" title="点击查看服务连接与任务队列">
@@ -2530,6 +2741,228 @@ button:disabled {
           </div>
         </div>
         ${renderActiveStrip()}
+        ${body}
+      </main>
+    `;
+  }
+
+  function renderUpdateRow(item, mode) {
+    const ch = item.chapter;
+    const coverHtml = item.coverUrl
+      ? `<img src="${esc(item.coverUrl)}" alt="${esc(item.title)}" loading="lazy" onerror="this.style.display='none';" />`
+      : svgIcon('bookOpen', 16);
+
+    if (!ch) {
+      return `
+        <div class="update-row" role="listitem">
+          <div class="update-left">
+            <a href="#/manga/${encodeURIComponent(item.slug)}" class="update-thumb">${coverHtml}</a>
+            <div class="update-main">
+              <div class="update-title-line">
+                <a href="#/manga/${encodeURIComponent(item.slug)}" class="update-manga-link truncate">${esc(item.title)}</a>
+              </div>
+              <div class="chapter-sub-row">暂无章节记录，点击上方「检查更新」拉取</div>
+            </div>
+          </div>
+          <div class="chapter-right">
+            <a href="#/manga/${encodeURIComponent(item.slug)}" class="btn btn-outline btn-sm">查看</a>
+          </div>
+        </div>
+      `;
+    }
+
+    const isRead = STORAGE.isRead(item.slug, ch.key);
+    const prog = ch.jobProgress;
+    const pct = prog && prog.total > 0 ? Math.min(100, Math.round((prog.current / prog.total) * 100)) : 25;
+    const fmtDate = ch.dateIso || formatDate(ch.date);
+    const metaParts = [];
+    if (fmtDate) metaParts.push(fmtDate);
+    if (mode === 'byManga' && item.counts) {
+      metaParts.push(`已翻 ${item.counts.done}/${item.counts.total} 话`);
+    } else if (ch.pages > 0) {
+      metaParts.push(`${ch.pages} 页`);
+    }
+
+    let subHtml = '';
+    if (ch.status === 'running' || ch.status === 'queued') {
+      subHtml = `
+        <div class="chapter-sub-row truncate">${esc(prog?.message || '排队等待中…')}</div>
+        <div class="progress-bar" style="max-width:220px;margin-top:2px"><div class="progress-fill" style="width:${pct}%"></div></div>
+      `;
+    } else if (ch.status === 'failed' && ch.error) {
+      subHtml = `<div class="chapter-sub-row is-error truncate" title="${esc(ch.error)}">${esc(ch.error)}</div>`;
+    } else if (metaParts.length > 0) {
+      subHtml = `<div class="chapter-sub-row tabular">${metaParts.map(p => `<span class="nowrap">${esc(p)}</span>`).join('')}</div>`;
+    }
+
+    let actionHtml = '';
+    if (ch.status === 'done') {
+      actionHtml = `<a href="#/read/${encodeURIComponent(item.slug)}/${encodeURIComponent(ch.key)}" class="btn btn-outline btn-sm">阅读</a>`;
+    } else if (ch.status === 'running' || ch.status === 'queued') {
+      actionHtml = `<a href="#/read/${encodeURIComponent(item.slug)}/${encodeURIComponent(ch.key)}" class="btn btn-ghost btn-sm">看进度</a>`;
+    } else if (ch.status === 'failed') {
+      actionHtml = `<button type="button" class="btn btn-outline btn-sm" data-action="translate-ch" data-slug="${esc(item.slug)}" data-key="${esc(ch.key)}" data-force="1">重试</button>`;
+    } else {
+      actionHtml = `<button type="button" class="btn btn-outline btn-sm" data-action="translate-ch" data-slug="${esc(item.slug)}" data-key="${esc(ch.key)}">翻译</button>`;
+    }
+
+    return `
+      <div class="update-row" role="listitem">
+        <div class="update-left">
+          <a href="#/manga/${encodeURIComponent(item.slug)}" class="update-thumb" aria-label="打开 ${esc(item.title)}">${coverHtml}</a>
+          <div class="update-main">
+            <div class="update-title-line">
+              <a href="#/manga/${encodeURIComponent(item.slug)}" class="update-manga-link truncate">${esc(item.title)}</a>
+              <a href="#/read/${encodeURIComponent(item.slug)}/${encodeURIComponent(ch.key)}" class="update-ch-link nowrap tabular">${esc(ch.name)}</a>
+              ${isRead ? '<span class="read-tag">已读</span>' : ''}
+            </div>
+            ${subHtml}
+          </div>
+        </div>
+        <div class="chapter-right">
+          ${chapterStatusBadge(ch)}
+          <div class="chapter-actions">${actionHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderUpdates() {
+    const mode = state.updatesMode;
+    const statusFilter = state.updatesStatus;
+    const rawList = mode === 'byManga' ? state.updatesByManga : state.updatesFeed;
+    const q = state.updatesSearch.trim().toLowerCase();
+
+    const filtered = rawList.filter(item => {
+      const ch = item.chapter;
+      if (statusFilter === 'done' && (!ch || ch.status !== 'done')) return false;
+      if (statusFilter === 'pending' && (!ch || (ch.status !== 'pending' && ch.status !== 'running' && ch.status !== 'queued' && ch.status !== 'failed'))) return false;
+      if (q) {
+        const hay = `${item.title} ${item.slug} ${ch?.name || ''} ${ch?.key || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const totalTracked = state.updatesByManga.length;
+    const pendingLatest = state.updatesByManga.filter(m => m.chapter && m.chapter.status !== 'done').length;
+
+    let body = '';
+    if (state.loadingUpdates) {
+      body = `
+        <div class="chapter-list">
+          ${[1, 2, 3, 4, 5].map(() => `
+            <div class="update-row">
+              <div class="update-left">
+                <div class="update-thumb skeleton"></div>
+                <div class="update-main">
+                  <div class="skeleton" style="height:16px;width:200px"></div>
+                  <div class="skeleton" style="height:12px;width:140px;margin-top:4px"></div>
+                </div>
+              </div>
+              <div class="skeleton" style="height:28px;width:64px"></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (state.updatesError) {
+      body = `
+        <div class="state-panel">
+          <div class="state-panel-icon">${svgIcon('alert', 24)}</div>
+          <p class="state-panel-title">无法加载最近更新</p>
+          <p class="state-panel-desc">${esc(state.updatesError)}</p>
+          <button type="button" class="btn btn-outline" data-action="reload-updates">重试</button>
+        </div>
+      `;
+    } else if (totalTracked === 0) {
+      body = `
+        <div class="state-panel">
+          <div class="state-panel-icon">${svgIcon('clock', 24)}</div>
+          <p class="state-panel-title">还没有追踪中的漫画</p>
+          <p class="state-panel-desc">先到书架添加漫画，即可在这里按更新时间追踪每部漫画的最新章节。</p>
+          <a href="#/" class="btn btn-primary">前往书架</a>
+        </div>
+      `;
+    } else if (filtered.length === 0) {
+      body = `
+        <div class="state-panel">
+          <p class="state-panel-title">没有符合条件的更新记录</p>
+          <p class="state-panel-desc">尝试切换筛选条件或清空搜索词。</p>
+        </div>
+      `;
+    } else if (mode === 'feed') {
+      const groups = [];
+      const byDate = new Map();
+      for (const item of filtered) {
+        const key = item.dateIso || '未知日期';
+        if (!byDate.has(key)) {
+          const list = [];
+          byDate.set(key, list);
+          groups.push({ date: key, items: list });
+        }
+        byDate.get(key).push(item);
+      }
+      body = groups.map(g => `
+        <div class="update-group-head tabular">
+          <span>${esc(g.date)}</span>
+          <span>${g.items.length} 话</span>
+        </div>
+        <div class="chapter-list" role="list">
+          ${g.items.map(item => renderUpdateRow(item, 'feed')).join('')}
+        </div>
+      `).join('');
+    } else {
+      body = `
+        <div class="chapter-list" role="list">
+          ${filtered.map(item => renderUpdateRow(item, 'byManga')).join('')}
+        </div>
+      `;
+    }
+
+    return `
+      ${renderTopbar()}
+      <main class="container">
+        <div class="page-header">
+          <div class="page-title-group">
+            <h1 class="page-title">最近更新</h1>
+            ${!state.loadingUpdates && !state.updatesError ? `<span class="page-meta tabular nowrap">${totalTracked} 部漫画 · ${pendingLatest} 部最新话待翻</span>` : ''}
+          </div>
+          <div class="action-group">
+            <button type="button" class="btn btn-primary" data-action="check-all" ${state.checkingUpdates || totalTracked === 0 ? 'disabled' : ''}>
+              ${svgIcon(state.checkingUpdates ? 'loader' : 'refresh', 14, state.checkingUpdates ? 'spin' : '')}
+              <span>${state.checkingUpdates ? '检查中…' : '检查更新'}</span>
+            </button>
+          </div>
+        </div>
+
+        ${renderActiveStrip()}
+
+        ${!state.loadingUpdates && !state.updatesError && totalTracked > 0 ? `
+          <div class="toolbar">
+            <div style="display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap">
+              <div class="tabs" role="tablist" aria-label="视图模式">
+                <button type="button" role="tab" aria-selected="${mode === 'byManga'}" class="tab-btn ${mode === 'byManga' ? 'is-active' : ''}" data-action="set-updates-mode" data-mode="byManga">
+                  <span>各漫最新</span><span class="tab-count tabular">${state.updatesByManga.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected="${mode === 'feed'}" class="tab-btn ${mode === 'feed' ? 'is-active' : ''}" data-action="set-updates-mode" data-mode="feed">
+                  <span>近期章节流</span><span class="tab-count tabular">${state.updatesFeed.length}</span>
+                </button>
+              </div>
+              <div class="tabs" role="tablist" aria-label="状态筛选">
+                <button type="button" role="tab" aria-selected="${statusFilter === 'all'}" class="tab-btn ${statusFilter === 'all' ? 'is-active' : ''}" data-action="set-updates-status" data-status="all">全部</button>
+                <button type="button" role="tab" aria-selected="${statusFilter === 'pending'}" class="tab-btn ${statusFilter === 'pending' ? 'is-active' : ''}" data-action="set-updates-status" data-status="pending">待翻译</button>
+                <button type="button" role="tab" aria-selected="${statusFilter === 'done'}" class="tab-btn ${statusFilter === 'done' ? 'is-active' : ''}" data-action="set-updates-status" data-status="done">已翻译</button>
+              </div>
+            </div>
+            <div class="toolbar-right">
+              <div class="search-wrap">
+                <span class="search-icon">${svgIcon('search', 14)}</span>
+                <input type="search" class="input search-input" id="updates-search" placeholder="筛选漫画或章节…" value="${esc(state.updatesSearch)}" aria-label="筛选更新列表" />
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
         ${body}
       </main>
     `;
@@ -3308,6 +3741,21 @@ button:disabled {
     const app = document.getElementById('app');
     if (state.route.view === 'dashboard') {
       app.innerHTML = renderDashboard();
+    } else if (state.route.view === 'updates') {
+      app.innerHTML = renderUpdates();
+      const searchEl = document.getElementById('updates-search');
+      if (searchEl) {
+        searchEl.addEventListener('input', e => {
+          state.updatesSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const nextEl = document.getElementById('updates-search');
+          if (nextEl) {
+            nextEl.focus();
+            if (typeof pos === 'number') nextEl.setSelectionRange(pos, pos);
+          }
+        });
+      }
     } else if (state.route.view === 'detail') {
       app.innerHTML = renderDetail();
       const searchEl = document.getElementById('chapter-search');
@@ -3527,6 +3975,14 @@ button:disabled {
       handleRemoveManga(target.dataset.slug, target.dataset.title);
     } else if (action === 'reload-dashboard') {
       loadDashboard();
+    } else if (action === 'reload-updates') {
+      loadUpdates();
+    } else if (action === 'set-updates-mode') {
+      state.updatesMode = target.dataset.mode === 'feed' ? 'feed' : 'byManga';
+      render();
+    } else if (action === 'set-updates-status') {
+      state.updatesStatus = target.dataset.status || 'all';
+      render();
     } else if (action === 'reload-detail') {
       loadDetail(state.route.slug, false);
     } else if (action === 'refresh-detail') {
